@@ -67,6 +67,13 @@ RUN <<EOF
         glib2-devel
         pixman-devel
         ninja-build
+
+        # for test phase, qemu-* jobs
+        edk2-ovmf
+        expect
+        python3-virt-firmware
+        qemu-img
+        qemu-system-x86
     )
 
     dnf -y --setopt=install_weak_deps=False install "${DEPS[@]}"

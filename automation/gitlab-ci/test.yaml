@@ -783,6 +783,15 @@ qemu-smoke-x86_64-gcc-efi-uki:
   needs:
     - debian-13-x86_64-gcc-debug
 
+qemu-smoke-x86_64-gcc-efi-strictnx:
+  extends: .qemu-smoke-x86_64
+  variables:
+    CONTAINER: fedora:45-x86_64
+  script:
+    - ./automation/scripts/qemu-xtf.sh x86_64-efi-strictnx pv64 example 2>&1 | tee ${LOGFILE}
+  needs:
+    - fedora-45-x86_64-gcc-debug
+
 qemu-xtf-argo-x86_64-gcc-debug:
   extends: .qemu-smoke-x86_64
   variables:
