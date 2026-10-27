@@ -104,6 +104,15 @@ static void __init add_ivrs_mapping_entry(
 
     /* Assign IOMMU hardware. */
     ivrs_mappings[bdf].iommu = iommu;
+
+    /*
+     * Requests using the alias go through the same IOMMU, and the alias's
+     * DTE is the one applying to them.
+     */
+    if ( ivrs_mappings[alias_id].iommu )
+        ASSERT(ivrs_mappings[alias_id].iommu == iommu);
+    ivrs_mappings[alias_id].iommu = iommu;
+    ivrs_mappings[alias_id].device_flags = flags;
 }
 
 static struct amd_iommu * __init find_iommu_from_bdf_cap(
