@@ -408,7 +408,7 @@ static bool fill_data_elem(void **par, void **array, unsigned int *array_sz,
  *    The value is stored in the next parameter with type uint8_t.
  * D: Data blob (4 byte length + <length> bytes)
  *    2 parameters are consumed, first an unsigned int for the length, then a
- *    pointer to the first uint8_t value.
+ *    pointer-to-pointer which is updated to point at the data.
  *    No array support.
  * L: 8 byte unsigned integer
  *    The value is stored in the next parameter with type uint64_t.
@@ -476,7 +476,7 @@ static int fill_data(struct ring *ring, const char *fmt, ...)
             par = va_arg(ap, void *);
             if ( !chk_data(ring, data, len) )
                 goto out;
-            memcpy(par, data, len);
+            *(void **)par = data;
             data += len;
             break;
 
@@ -1368,7 +1368,7 @@ static void p9_write(struct ring *ring, struct p9_header *hdr)
     struct p9_fid *fidp;
     int ret;
 
-    ret = fill_data(ring, "ULD", &fid, &off, &len, ring->buffer);
+    ret = fill_data(ring, "ULD", &fid, &off, &len, &buf);
     if ( ret != 3 )
     {
         p9_error(ring, hdr->tag, EINVAL);
@@ -1382,7 +1382,7 @@ static void p9_write(struct ring *ring, struct p9_header *hdr)
         goto out;
     }
 
-    buf = ring->buffer;
+    written = 0;
 
     while ( len != 0 )
     {
@@ -1392,9 +1392,9 @@ static void p9_write(struct ring *ring, struct p9_header *hdr)
         len -= ret;
         buf += ret;
         off += ret;
+        written += ret;
     }
 
-    written = buf - ring->buffer;
     if ( written == 0 )
     {
         p9_error(ring, hdr->tag, errno);
