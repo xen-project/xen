@@ -3,4 +3,5 @@
 /smoke.serial
 /xtf-*/
 
+*.log
 *.rom

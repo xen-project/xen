@@ -37,6 +37,11 @@ cscope.po.out
 .vimrc
 .vscode
 
+# Local QEMU testing
+/binaries
+/smoke.serial
+/xen-config
+
 dist
 
 autom4te.cache/
