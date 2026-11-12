@@ -80,13 +80,11 @@ SECTIONS
     . = ALIGN(PAGE_SIZE);
     DECL_SECTION(.data) {                    /* Data */
         *(.data.read_mostly)
+        HYPFS_PARAM
 
         . = ALIGN(SMP_CACHE_BYTES);
 
         *(.data.page_aligned)
-
-        HYPFS_PARAM
-
         *(.data .data.*)
     } :text
 
