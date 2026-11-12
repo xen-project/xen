@@ -81,6 +81,7 @@ SECTIONS
   .data.ro_after_init : {
       __ro_after_init_start = .;
       *(.data.ro_after_init)
+      SCHEDULER_ARRAY
       . = ALIGN(PAGE_SIZE);
       __ro_after_init_end = .;
   } : text
@@ -93,7 +94,6 @@ SECTIONS
   .data : {                    /* Data */
        *(.data.page_aligned)
 
-       SCHEDULER_ARRAY
        HYPFS_PARAM
 
        *(.data .data.*)

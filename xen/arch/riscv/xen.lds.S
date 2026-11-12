@@ -78,6 +78,7 @@ SECTIONS
         *(.data.ro_after_init)
 
         EX_TABLE
+        SCHEDULER_ARRAY
 
         . = ALIGN(PAGE_SIZE);
         __ro_after_init_end = .;
@@ -91,7 +92,6 @@ SECTIONS
     .data : {                    /* Data */
         *(.data.page_aligned)
 
-        SCHEDULER_ARRAY
         HYPFS_PARAM
 
         *(.sdata .sdata.*)

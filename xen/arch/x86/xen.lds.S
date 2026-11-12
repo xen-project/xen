@@ -117,6 +117,7 @@ SECTIONS
        *(.data.ro_after_init)
 
        EX_TABLE
+       SCHEDULER_ARRAY
 
        . = ALIGN(PAGE_SIZE);
        __ro_after_init_end = .;
@@ -311,8 +312,6 @@ SECTIONS
   . = ALIGN(SMP_CACHE_BYTES);
   DECL_SECTION(.data.read_mostly) {
        *(.data.read_mostly)
-
-       SCHEDULER_ARRAY
        HYPFS_PARAM
   } PHDR(text)
 
