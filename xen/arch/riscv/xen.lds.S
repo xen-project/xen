@@ -96,7 +96,6 @@ SECTIONS
 
         *(.sdata .sdata.*)
         *(.data .data.*)
-        CONSTRUCTORS
     } :text
 
     DT_DEV_INFO                       /* Devicetree based device info */

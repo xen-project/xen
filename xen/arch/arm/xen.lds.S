@@ -97,7 +97,6 @@ SECTIONS
        HYPFS_PARAM
 
        *(.data .data.*)
-       CONSTRUCTORS
   } :text
 
   . = ALIGN(8);
