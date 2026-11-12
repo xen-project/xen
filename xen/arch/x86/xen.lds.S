@@ -310,12 +310,12 @@ SECTIONS
 
   __2M_rwdata_start = .;       /* Start of 2M superpages, mapped RW. */
   . = ALIGN(SMP_CACHE_BYTES);
-  DECL_SECTION(.data.read_mostly) {
+  DECL_SECTION(.data) {
        *(.data.read_mostly)
        HYPFS_PARAM
-  } PHDR(text)
 
-  DECL_SECTION(.data) {
+       . = ALIGN(SMP_CACHE_BYTES);
+
        *(.data.page_aligned)
        *(.data .data.*)
   } PHDR(text)

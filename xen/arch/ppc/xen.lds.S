@@ -77,12 +77,12 @@ SECTIONS
         __ro_after_init_end = .;
     } :text
 
-    DECL_SECTION(.data.read_mostly) {
-        *(.data.read_mostly)
-    } :text
-
     . = ALIGN(PAGE_SIZE);
     DECL_SECTION(.data) {                    /* Data */
+        *(.data.read_mostly)
+
+        . = ALIGN(SMP_CACHE_BYTES);
+
         *(.data.page_aligned)
 
         HYPFS_PARAM

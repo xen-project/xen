@@ -86,12 +86,12 @@ SECTIONS
       __ro_after_init_end = .;
   } : text
 
-  .data.read_mostly : {
-       *(.data.read_mostly)
-  } :text
-
   . = ALIGN(SMP_CACHE_BYTES);
   .data : {                    /* Data */
+       *(.data.read_mostly)
+
+       . = ALIGN(SMP_CACHE_BYTES);
+
        *(.data.page_aligned)
 
        HYPFS_PARAM
