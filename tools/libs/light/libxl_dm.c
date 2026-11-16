@@ -2859,7 +2859,7 @@ static void device_model_probe_spawn_outcome(libxl__egc *egc,
 
     /* Ensure our QEMU command line probe is killed. */
     rc = libxl__kill_xs_path(gc, dmss->spawn.pidpath,
-                             "qemu command-line probe");
+                             "qemu command-line probe", NULL);
     if (rc) {
         LOGD(WARN, dmss->guest_domid,
              "Killing qemu command-line probe pid from path %s",
@@ -3420,9 +3420,10 @@ out:
 }
 
 /* Generic function to signal a Qemu instance to exit */
-static int kill_device_model(libxl__gc *gc, const char *xs_path_pid)
+static int kill_device_model(libxl__gc *gc, const char *xs_path_pid,
+                             pid_t *pid_r)
 {
-    return libxl__kill_xs_path(gc, xs_path_pid, "Device Model");
+    return libxl__kill_xs_path(gc, xs_path_pid, "Device Model", pid_r);
 }
 
 /* Helper to destroy a Qdisk backend */
@@ -3433,7 +3434,7 @@ int libxl__destroy_qemu_xenpv_backend(libxl__gc *gc, uint32_t domid)
 
     pid_path = GCSPRINTF("libxl/%u/qdisk-backend-pid", domid);
 
-    rc = kill_device_model(gc, pid_path);
+    rc = kill_device_model(gc, pid_path, NULL);
     if (rc)
         goto out;
 
@@ -3453,6 +3454,30 @@ static int kill_device_model_uid_child(libxl__destroy_devicemodel_state *ddms,
 static void kill_device_model_uid_cb(libxl__egc *egc,
                                      libxl__ev_child *destroyer,
                                      pid_t pid, int status);
+
+/* Wait in a child so the libxl event loop is not blocked. */
+static int wait_device_model_pid_child(libxl__gc *gc, uint32_t domid,
+                                       pid_t pid)
+{
+    unsigned int i;
+    int r;
+
+    for (i = 0; i < LIBXL_DEVICE_MODEL_STOP_TIMEOUT * 10; i++) {
+        r = kill(pid, 0);
+        if (r) {
+            if (errno == ESRCH)
+                return 0;
+            LOGED(ERROR, domid,
+                  "Failed checking device model [%d] state", pid);
+            return ERROR_FAIL;
+        }
+        usleep(100000);
+    }
+
+    LOGD(ERROR, domid,
+         "Timed out waiting for device model [%d] to exit", pid);
+    return ERROR_TIMEDOUT;
+}
 
 /*
  * If we have a uid, we shouldn't kill by pid.  This is because a
@@ -3477,6 +3502,7 @@ void libxl__destroy_device_model(libxl__egc *egc,
     int domid = ddms->domid;
     char *path;
     const char *dm_kill_uid_str = NULL;
+    pid_t dm_pid;
     int reaper_pid;
 
     ddms->rc = 0;
@@ -3513,46 +3539,54 @@ void libxl__destroy_device_model(libxl__egc *egc,
     if (dm_kill_uid_str) {
         LOGD(DEBUG, domid, "Found DM uid %s, destroying by uid",
              dm_kill_uid_str);
+    } else {
+        /*
+         * No uid to kill; attempt to kill by pid.
+         */
+        LOGD(DEBUG, domid, "Didn't find dm UID; destroying by pid");
 
-        reaper_pid = libxl__ev_child_fork(gc, &ddms->destroyer,
-                                          kill_device_model_uid_cb);
-        if (reaper_pid < 0) {
-            rc = ERROR_FAIL;
+        path = GCSPRINTF("/local/domain/%d/image/device-model-pid", domid);
+        rc = kill_device_model(gc, path, &dm_pid);
+        if (rc) {
             ACCUMULATE_RC(ddms->rc);
-            /*
-             * Note that if this fails, we still don't kill by pid, to
-             * make sure that an untrusted DM has not "maliciously"
-             * exited (potentially causing us to kill an unrelated
-             * process which happened to get the same pid).
-             */
+            LOGD(ERROR, domid,
+                 "Killing device model pid from path %s", path);
             goto out;
         }
 
-        if (!reaper_pid) {  /* child */
-            rc = kill_device_model_uid_child(ddms, dm_kill_uid_str);
-            assert(rc <= 0 && rc >= -125);
-            _exit(-rc);
-        }
+        LOGD(DEBUG, domid,
+             "Waiting for device model [%d] to exit", dm_pid);
+    }
 
+    reaper_pid = libxl__ev_child_fork(gc, &ddms->destroyer,
+                                      kill_device_model_uid_cb);
+    if (reaper_pid < 0) {
+        rc = ERROR_FAIL;
+        ACCUMULATE_RC(ddms->rc);
+        LOGD(ERROR, domid, "Unable to fork device model destroyer");
         /*
-         * Parent of successful fork; execution will pick up in
-         * kill_device_model_uid_cb when child exits
+         * Note that if uid fails, we still don't kill by pid, to
+         * make sure that an untrusted DM has not "maliciously"
+         * exited (potentially causing us to kill an unrelated
+         * process which happened to get the same pid).
          */
-        return;
+        goto out;
+    }
+
+    if (!reaper_pid) {  /* child */
+        if (dm_kill_uid_str)
+            rc = kill_device_model_uid_child(ddms, dm_kill_uid_str);
+        else
+            rc = wait_device_model_pid_child(gc, domid, dm_pid);
+        assert(rc <= 0 && rc >= -125);
+        _exit(-rc);
     }
 
     /*
-     * No uid to kill; attept to kill by pid.
+     * Parent of successful fork; execution will pick up in
+     * kill_device_model_uid_cb when child exits
      */
-    LOGD(DEBUG, domid, "Didn't find dm UID; destroying by pid");
-
-    path = GCSPRINTF("/local/domain/%d/image/device-model-pid", domid);
-    rc = kill_device_model(gc, path);
-
-    if (rc) {
-        ACCUMULATE_RC(ddms->rc);
-        LOGD(ERROR, domid, "Killing device model pid from path %s", path);
-    }
+    return;
 
 out:
     /*
