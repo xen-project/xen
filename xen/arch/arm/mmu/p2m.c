@@ -1448,7 +1448,23 @@ bool p2m_resolve_translation_fault(struct domain *d, gfn_t gfn)
      * If an entry is pointing to a block/page, no work to do for now.
      */
     if ( lpae_is_table(entry, level) )
+    {
+        /*
+         * The table below an entry whose valid bit is unset cannot be in the
+         * TLBs. p2m_invalidate_root() flushes the TLBs after it clears the
+         * valid bits of the root entries. Below the root, the valid bits of
+         * a table are cleared here, before the entry pointing to it is made
+         * valid again, so no walk reached that table since the root was
+         * invalidated and flushed. So clearing the valid bits of the table
+         * does not need a flush, and p2m_invalidate_table() must not ask for
+         * one. It would be a flush of all the TLBs of the domain at
+         * p2m_write_unlock(), for the first access to every table.
+         */
+        bool need_flush = p2m->need_flush;
+
         p2m_invalidate_table(p2m, lpae_get_mfn(entry));
+        p2m->need_flush = need_flush;
+    }
 
     /*
      * Now that the work on the entry is done, set the valid bit to prevent
