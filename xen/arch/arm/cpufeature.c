@@ -22,6 +22,15 @@ static bool has_sb_instruction(const struct arm_cpu_capabilities *entry)
 {
     return system_cpuinfo.isa64.sb;
 }
+
+static bool has_tlbi_range(const struct arm_cpu_capabilities *entry)
+{
+    /*
+     * ID_AA64ISAR0_EL1.TLB: 0b0001 is FEAT_TLBIOS, 0b0010 adds
+     * FEAT_TLBIRANGE.
+     */
+    return system_cpuinfo.isa64.tlb >= 2;
+}
 #endif
 
 static const struct arm_cpu_capabilities arm_features[] = {
@@ -30,6 +39,11 @@ static const struct arm_cpu_capabilities arm_features[] = {
         .desc = "Speculation barrier instruction (SB)",
         .capability = ARM_HAS_SB,
         .matches = has_sb_instruction,
+    },
+    {
+        .desc = "Range-based TLB invalidation (FEAT_TLBIRANGE)",
+        .capability = ARM64_HAS_TLBI_RANGE,
+        .matches = has_tlbi_range,
     },
 #endif
     {},

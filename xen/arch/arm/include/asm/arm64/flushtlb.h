@@ -134,6 +134,70 @@ static inline void tlbi_complete_broadcast(void)
 }
 
 /*
+ * Range-based TLB invalidation (FEAT_TLBIRANGE), see Arm ARM
+ * (DDI 0487 M.d), C5.5.22 (TLBI RIPAS2E1IS).
+ *
+ * The operand of TLBI RIPAS2E1IS is:
+ *   [47:46] TG     translation granule, 0b01 for 4KB
+ *   [45:44] SCALE
+ *   [43:39] NUM
+ *   [38:37] TTL    0b00, no level hint
+ *   [36:0]  BADDR  IPA[48:12], Xen does not use FEAT_LPA2 for stage-2
+ * and the instruction invalidates (NUM + 1) * 2^(5 * SCALE + 1) pages.
+ *
+ * These are the same definitions as in Linux, see
+ * arch/arm64/include/asm/tlbflush.h.
+ */
+#define TLBI_RANGE_MAX_SCALE    3
+#define TLBI_RANGE_PAGES(num, scale) \
+    ((((unsigned long)(num)) + 1) << (5 * (scale) + 1))
+#define TLBI_RANGE_MAX_PAGES    TLBI_RANGE_PAGES(31, TLBI_RANGE_MAX_SCALE)
+/* Gives -1 to 31 for a range of up to TLBI_RANGE_MAX_PAGES pages. */
+#define TLBI_RANGE_NUM(pages, scale) \
+    ((long)((pages) >> (5 * (scale) + 1)) - 1)
+
+/*
+ * TLBI RIPAS2E1IS: invalidate a range of IPAs of the current VMID, in the
+ * inner-shareable domain. It is encoded as SYS #4, C8, C0, #2 so that no
+ * assembler support for FEAT_TLBIRANGE is required.
+ */
+static inline void tlbi_ripas2e1is(uint64_t op)
+{
+    asm_inline volatile(
+        "sys #4, c8, c0, #2, %0"
+        : : "r" (op) : "memory");
+}
+
+/*
+ * Invalidate an even number @pages, of at most TLBI_RANGE_MAX_PAGES, of
+ * stage-2 pages starting at @ipa, using at most one range operation per
+ * scale. The caller issues the barriers.
+ */
+static inline void tlbi_range_ipas2e1is(paddr_t ipa, unsigned long pages)
+{
+    int scale = TLBI_RANGE_MAX_SCALE;
+
+    while ( pages > 1 && scale >= 0 )
+    {
+        long num = TLBI_RANGE_NUM(pages, scale);
+
+        if ( num >= 0 )
+        {
+            uint64_t op = ((ipa >> PAGE_SHIFT) & 0x1fffffffffULL) |
+                          ((uint64_t)num << 39) |
+                          ((uint64_t)scale << 44) |
+                          (1ULL << 46);
+
+            tlbi_ripas2e1is(op);
+
+            ipa += (paddr_t)TLBI_RANGE_PAGES(num, scale) << PAGE_SHIFT;
+            pages -= TLBI_RANGE_PAGES(num, scale);
+        }
+        scale--;
+    }
+}
+
+/*
  * TLBI IPAS2E1IS: invalidate the stage-2 entries of one IPA of the current
  * VMID, in the inner-shareable domain. The caller issues the barriers.
  */
@@ -154,16 +218,42 @@ static inline void tlbi_vmalle1is(void)
  * Flush a range of IPA's mappings from the TLB of all processors in the
  * inner-shareable domain.
  *
- * A range of TLBI_MAX_PAGE_OPS pages or more is flushed with the whole
- * VMID. Each page of the range costs a broadcast TLBI, and the limit bounds
- * their number like MAX_DVM_OPS does in Linux. It is not a tuned value.
+ * With FEAT_TLBIRANGE, ranges larger than TLBI_RANGE_MAX_PAGES are flushed
+ * with the whole VMID. Without it, a range of TLBI_MAX_PAGE_OPS pages or
+ * more uses the whole VMID; each smaller range costs one broadcast TLBI per
+ * page. These limits bound instruction count; neither is a tuned crossover.
  */
 static inline void flush_guest_tlb_range_ipa(paddr_t ipa, unsigned long size)
 {
     unsigned long pages = size >> PAGE_SHIFT;
-    paddr_t end = ipa + size;
+    bool range = cpus_have_const_cap(ARM64_HAS_TLBI_RANGE);
 
-    if ( pages >= TLBI_MAX_PAGE_OPS )
+    if ( !pages )
+        return;
+
+    if ( range )
+    {
+        /*
+         * A range operation covers an even number of pages. Extend an odd
+         * range by one page, on the side that makes it 2 pages aligned: the
+         * neighbor is always inside the IPA space, and a page more is safe
+         * to invalidate.
+         */
+        if ( (pages & 1UL) != 0UL )
+        {
+            if ( (ipa & PAGE_SIZE) != 0UL )
+                ipa -= PAGE_SIZE;
+            pages++;
+        }
+
+        /* Same limit as Linux, one range operation per scale at most. */
+        if ( pages > TLBI_RANGE_MAX_PAGES )
+        {
+            flush_guest_tlb();
+            return;
+        }
+    }
+    else if ( pages >= TLBI_MAX_PAGE_OPS )
     {
         flush_guest_tlb();
         return;
@@ -174,10 +264,17 @@ static inline void flush_guest_tlb_range_ipa(paddr_t ipa, unsigned long size)
      * stage 2 translations).
      */
     dsb(ishst); /* Ensure prior page-table updates have completed */
-    for ( ; ipa < end; ipa += PAGE_SIZE )
+    if ( range )
+        tlbi_range_ipas2e1is(ipa, pages);
+    else
     {
-        /* Flush stage-2 TLBs for IPA address */
-        tlbi_ipas2e1is(ipa);
+        paddr_t end = ipa + size;
+
+        for ( ; ipa < end; ipa += PAGE_SIZE )
+        {
+            /* Flush stage-2 TLBs for IPA address */
+            tlbi_ipas2e1is(ipa);
+        }
     }
 
     /*

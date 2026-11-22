@@ -19,8 +19,8 @@ static inline void page_set_tlbflush_timestamp(struct page_info *page)
 
 /*
  * Upper bound on the number of broadcast TLBI operations issued, one per
- * page, to invalidate a range. A range of this many pages or more is
- * invalidated with the whole VMID instead.
+ * page, to invalidate a range without FEAT_TLBIRANGE. A range of this many
+ * pages or more is invalidated with the whole VMID instead.
  *
  * This is the number of entries of a page table, which is the limit Linux
  * uses for the same purpose (MAX_DVM_OPS in arch/arm64/include/asm/
