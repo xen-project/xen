@@ -17,6 +17,10 @@ static inline void p2m_clear_root_pages(struct p2m_domain *p2m) {}
 
 static inline void p2m_tlb_flush_sync(struct p2m_domain *p2m) {}
 
+static inline void p2m_force_tlb_flush_range_sync(struct p2m_domain *p2m,
+                                                  uint64_t start_ipa,
+                                                  uint64_t page_count) {}
+
 #endif /* __ARM_MPU_P2M_H__ */
 
 /*

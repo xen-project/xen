@@ -133,6 +133,7 @@ static inline int p2m_remove_mapping(struct domain *d,
     int rc;
 
     p2m_write_lock(p2m);
+
     /*
      * Before removing the GFN - MFN mapping for any RAM pages make sure
      * that there is no difference between what is already mapped and what
@@ -161,7 +162,20 @@ static inline int p2m_remove_mapping(struct domain *d,
     rc = p2m_set_entry(p2m, start_gfn, nr, INVALID_MFN,
                        p2m_invalid, p2m_access_rwx);
 
-out:
+    /*
+     * The range that may have changed is known. Invalidate it instead of
+     * all the TLBs of the domain, which p2m_write_unlock() would do. The
+     * whole domain is still flushed when the range is too large for an
+     * invalidation by IPA. A failure after some entries were removed is
+     * covered by the same range.
+     */
+    if ( p2m->need_flush )
+    {
+        p2m_force_tlb_flush_range_sync(p2m, gfn_to_gaddr(start_gfn), nr);
+        p2m->need_flush = false;
+    }
+
+ out:
     p2m_write_unlock(p2m);
 
     return rc;

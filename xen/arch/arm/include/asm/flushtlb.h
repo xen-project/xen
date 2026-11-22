@@ -17,6 +17,18 @@ static inline void page_set_tlbflush_timestamp(struct page_info *page)
     page->tlbflush_timestamp = tlbflush_current_time();
 }
 
+/*
+ * Upper bound on the number of broadcast TLBI operations issued, one per
+ * page, to invalidate a range. A range of this many pages or more is
+ * invalidated with the whole VMID instead.
+ *
+ * This is the number of entries of a page table, which is the limit Linux
+ * uses for the same purpose (MAX_DVM_OPS in arch/arm64/include/asm/
+ * tlbflush.h). It bounds the burst of broadcast operations, and the time
+ * spent with the p2m lock held. It is not a tuned value.
+ */
+#define TLBI_MAX_PAGE_OPS       (1UL << (PAGE_SHIFT - 3))
+
 #if defined(CONFIG_ARM_32)
 # include <asm/arm32/flushtlb.h>
 #elif defined(CONFIG_ARM_64)

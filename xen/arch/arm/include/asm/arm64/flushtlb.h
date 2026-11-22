@@ -67,6 +67,9 @@ TLB_HELPER_LOCAL(flush_guest_tlb_local, vmalls12e1)
 /* Flush innershareable TLBs, current VMID only */
 TLB_HELPER(flush_guest_tlb, vmalls12e1is)
 
+/* Flush local TLBs, current VMID, stage-1 only */
+TLB_HELPER_LOCAL(flush_guest_tlb_s1_local, vmalle1)
+
 /* Flush local TLBs, all VMIDs, non-hypervisor mode */
 TLB_HELPER_LOCAL(flush_all_guests_tlb_local, alle1)
 
@@ -114,6 +117,80 @@ static inline void __tlb_repeat_sync(void)
             ARM64_WORKAROUND_REPEAT_TLBI,
             CONFIG_ARM64_WORKAROUND_REPEAT_TLBI)
         : : : "memory");
+}
+
+/*
+ * Complete a broadcast TLBI sequence.
+ *
+ * The first DSB completes the TLBIs issued so far. For all relevant errata
+ * it is then only necessary to execute a single additional TLBI;DSB sequence,
+ * which __tlb_repeat_sync() does when the workaround is enabled.
+ */
+static inline void tlbi_complete_broadcast(void)
+{
+    dsb(ish);
+    __tlb_repeat_sync();
+    isb();
+}
+
+/*
+ * TLBI IPAS2E1IS: invalidate the stage-2 entries of one IPA of the current
+ * VMID, in the inner-shareable domain. The caller issues the barriers.
+ */
+static inline void tlbi_ipas2e1is(paddr_t ipa)
+{
+    asm_inline volatile(
+        "tlbi ipas2e1is, %0"
+        : : "r" (ipa >> PAGE_SHIFT) : "memory");
+}
+
+/* TLBI VMALLE1IS: invalidate the stage-1 entries of the current VMID. */
+static inline void tlbi_vmalle1is(void)
+{
+    asm_inline volatile("tlbi vmalle1is" : : : "memory");
+}
+
+/*
+ * Flush a range of IPA's mappings from the TLB of all processors in the
+ * inner-shareable domain.
+ *
+ * A range of TLBI_MAX_PAGE_OPS pages or more is flushed with the whole
+ * VMID. Each page of the range costs a broadcast TLBI, and the limit bounds
+ * their number like MAX_DVM_OPS does in Linux. It is not a tuned value.
+ */
+static inline void flush_guest_tlb_range_ipa(paddr_t ipa, unsigned long size)
+{
+    unsigned long pages = size >> PAGE_SHIFT;
+    paddr_t end = ipa + size;
+
+    if ( pages >= TLBI_MAX_PAGE_OPS )
+    {
+        flush_guest_tlb();
+        return;
+    }
+
+    /*
+     * See Arm ARM (DDI 0487 M.d), D8.17.6.1 (Invalidating TLB entries from
+     * stage 2 translations).
+     */
+    dsb(ishst); /* Ensure prior page-table updates have completed */
+    for ( ; ipa < end; ipa += PAGE_SIZE )
+    {
+        /* Flush stage-2 TLBs for IPA address */
+        tlbi_ipas2e1is(ipa);
+    }
+
+    /*
+     * The stage-1 entries and walks that went through the removed stage-2
+     * entries have to be invalidated too. The stage-2 invalidation has to be
+     * complete first, or a walk on another CPU could still refill the TLBs
+     * with stage-1 and the old stage-2 translation. Linux does the same (see
+     * __kvm_tlb_flush_vmid_ipa()).
+     */
+    dsb(ish);
+    tlbi_vmalle1is();
+
+    tlbi_complete_broadcast();
 }
 
 #endif /* __ASM_ARM_ARM64_FLUSHTLB_H__ */
