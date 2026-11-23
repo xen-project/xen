@@ -198,7 +198,8 @@ void pv_emulate_gate_op(struct cpu_user_regs *regs)
         return;
     }
 
-    ctxt.ctxt.addr_size = ar & _SEGMENT_DB ? 32 : 16;
+    ctxt.ctxt.cpu_policy = v->domain->arch.cpu_policy;
+    ctxt.ctxt.addr_size = ar & _SEGMENT_DB ? 32 : 16; /* PV32 only. */
     /* Leave zero in ctxt.ctxt.sp_size, as it's not needed for decoding. */
     state = x86_decode_insn(&ctxt.ctxt, fetch);
     ctxt.insn_fetch = false;

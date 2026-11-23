@@ -1001,6 +1001,10 @@ int x86emul_decode(struct x86_emulate_state *s,
     int rc = X86EMUL_OKAY;
 
     ASSERT(ops->insn_fetch);
+    ASSERT(ctxt->addr_size == 64 ||
+           ctxt->addr_size == 32 ||
+           ctxt->addr_size == 16);
+    ASSERT(ctxt->cpu_policy);
 
     memset(s, 0, sizeof(*s));
     s->ea.type = OP_NONE;
