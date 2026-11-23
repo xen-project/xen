@@ -1343,9 +1343,12 @@ int pv_emulate_privileged_op(struct cpu_user_regs *regs)
 {
     struct vcpu *curr = current;
     struct domain *currd = curr->domain;
+    bool lma = !is_pv_32bit_domain(currd);
     struct priv_op_ctxt ctxt = {
-        .ctxt.regs = regs,
-        .ctxt.lma = !is_pv_32bit_domain(currd),
+        .ctxt = {
+            .regs = regs,
+            .lma = lma,
+        },
     };
     int rc;
     unsigned int eflags, ar;
@@ -1357,8 +1360,12 @@ int pv_emulate_privileged_op(struct cpu_user_regs *regs)
                                   &ctxt.cs.limit, &ar, 1) ||
          !(ar & _SEGMENT_S) ||
          !(ar & _SEGMENT_P) ||
-         !(ar & _SEGMENT_CODE) )
+         !(ar & _SEGMENT_CODE) ||
+         (lma && (ar & _SEGMENT_L) && (ar & _SEGMENT_DB)) )
         return 0;
+
+    if ( !lma )
+        ASSERT((ar & _SEGMENT_L) == 0); /* check_descriptor() rejects L for PV32. */
 
     /* Mirror virtualized state into EFLAGS. */
     ASSERT(regs->eflags & X86_EFLAGS_IF);
@@ -1424,9 +1431,13 @@ void pv_emulate_sw_interrupt(struct cpu_user_regs *regs)
 {
     struct vcpu *curr = current;
     struct domain *currd = curr->domain;
+    bool lma = !is_pv_32bit_domain(currd);
     struct priv_op_ctxt ctxt = {
-        .ctxt.regs = regs,
-        .ctxt.lma = !is_pv_32bit_domain(currd),
+        .ctxt = {
+            .regs = regs,
+            .lma = lma,
+            .cpu_policy = currd->arch.cpu_policy,
+        },
     };
     struct x86_emulate_state *state;
     uint8_t vector = regs->error_code >> 3;
@@ -1436,9 +1447,15 @@ void pv_emulate_sw_interrupt(struct cpu_user_regs *regs)
                                   &ctxt.cs.limit, &ar, 1) ||
          !(ar & _SEGMENT_S) ||
          !(ar & _SEGMENT_P) ||
-         !(ar & _SEGMENT_CODE) )
+         !(ar & _SEGMENT_CODE) ||
+         (lma && (ar & _SEGMENT_L) && (ar & _SEGMENT_DB)) )
         goto error;
 
+    if ( !lma )
+        ASSERT((ar & _SEGMENT_L) == 0); /* check_descriptor() rejects L for PV32. */
+
+    ctxt.ctxt.addr_size = ar & _SEGMENT_L ? 64 : ar & _SEGMENT_DB ? 32 : 16;
+    /* Leave zero in ctxt.ctxt.sp_size, as it's not needed. */
     state = x86_decode_insn(&ctxt.ctxt, insn_fetch);
     if ( IS_ERR_OR_NULL(state) )
         goto error;
