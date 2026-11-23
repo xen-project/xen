@@ -2960,6 +2960,10 @@ x86_decode(
     int rc = X86EMUL_OKAY;
 
     ASSERT(ops->insn_fetch);
+    ASSERT(ctxt->addr_size == 64 ||
+           ctxt->addr_size == 32 ||
+           ctxt->addr_size == 16);
+    ASSERT(ctxt->cpu_policy);
 
     memset(state, 0, sizeof(*state));
     ea.type = OP_NONE;

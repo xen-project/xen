@@ -1328,9 +1328,12 @@ int pv_emulate_privileged_op(struct cpu_user_regs *regs)
 {
     struct vcpu *curr = current;
     struct domain *currd = curr->domain;
+    bool lma = !is_pv_32bit_domain(currd);
     struct priv_op_ctxt ctxt = {
-        .ctxt.regs = regs,
-        .ctxt.lma = !is_pv_32bit_domain(currd),
+        .ctxt = {
+            .regs = regs,
+            .lma = lma,
+        },
     };
     int rc;
     unsigned int eflags, ar;
@@ -1342,8 +1345,12 @@ int pv_emulate_privileged_op(struct cpu_user_regs *regs)
                                   &ctxt.cs.limit, &ar, 1) ||
          !(ar & _SEGMENT_S) ||
          !(ar & _SEGMENT_P) ||
-         !(ar & _SEGMENT_CODE) )
+         !(ar & _SEGMENT_CODE) ||
+         (lma && (ar & _SEGMENT_L) && (ar & _SEGMENT_DB)) )
         return 0;
+
+    if ( !lma )
+        ASSERT((ar & _SEGMENT_L) == 0); /* check_descriptor() rejects L for PV32. */
 
     /* Mirror virtualized state into EFLAGS. */
     ASSERT(regs->eflags & X86_EFLAGS_IF);
