@@ -341,15 +341,16 @@ static int mmio_ro_do_page_fault(struct x86_emulate_ctxt *ctxt,
 
 int pv_ro_page_fault(unsigned long addr, struct cpu_user_regs *regs)
 {
-    l1_pgentry_t pte;
-    const struct domain *currd = current->domain;
-    unsigned int addr_size = is_pv_32bit_domain(currd) ? 32 : BITS_PER_LONG;
+    const struct vcpu *curr = current;
+    const struct domain *currd = curr->domain;
+    bool lma = !is_pv_32bit_domain(currd);
     struct x86_emulate_ctxt ctxt = {
         .regs      = regs,
-        .addr_size = addr_size,
-        .sp_size   = addr_size,
-        .lma       = addr_size > 32,
+        .lma       = lma,
     };
+    unsigned int ar, addr_size;
+    unsigned long base, limit;
+    l1_pgentry_t pte;
     int rc;
     bool mmio_ro;
 
@@ -362,6 +363,20 @@ int pv_ro_page_fault(unsigned long addr, struct cpu_user_regs *regs)
     /* We are only looking for read-only mappings */
     if ( ((l1e_get_flags(pte) & (_PAGE_PRESENT | _PAGE_RW)) != _PAGE_PRESENT) )
         return 0;
+
+    if ( !pv_emul_read_descriptor(regs->cs, curr, &base, &limit, &ar, true) ||
+         !(ar & _SEGMENT_S) ||
+         !(ar & _SEGMENT_P) ||
+         !(ar & _SEGMENT_CODE) ||
+         (lma && (ar & _SEGMENT_L) && (ar & _SEGMENT_DB)) )
+        return 0;
+
+    if ( !lma )
+        ASSERT((ar & _SEGMENT_L) == 0); /* check_descriptor() rejects L for PV32. */
+
+    addr_size = ar & _SEGMENT_L ? 64 : ar & _SEGMENT_DB ? 32 : 16;
+    ctxt.addr_size = addr_size;
+    ctxt.sp_size = addr_size;
 
     mmio_ro = is_hardware_domain(currd) &&
               rangeset_contains_singleton(mmio_ro_ranges, l1e_get_pfn(pte));
