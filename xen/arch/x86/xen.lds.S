@@ -200,6 +200,9 @@ SECTIONS
        _sinittext = .;
        *(.init.multiboot)
        *(.init.text)
+#ifndef EFI /* Non-EFI wants the trampoline in .init.text for disassembly. */
+       *(.init.trampoline)
+#endif
        *(.text.startup)
        _einittext = .;
        /*
@@ -232,6 +235,9 @@ SECTIONS
 
        *(.init.data.multiboot)
        *(.init.data)
+#ifdef EFI /* EFI needs the trampoline in .init.data for StrictNX compatibility, for now. */
+       *(.init.trampoline)
+#endif
        *(.init.data.rel)
        *(.init.data.rel.*)
        . = ALIGN(4);

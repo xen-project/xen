@@ -711,7 +711,22 @@ trampoline_setup:
         /* Jump into the relocated trampoline. */
         lret
 
-        .section .init.text, "ax", @progbits
+        /*
+         * In an ideal world, the trampoline would live in .init.text, so that
+         * it can be disassembled during development.
+         *
+         * However, xen.efi writes into the trampoline while it's part of the
+         * main Xen image.  Xen.efi needs to be StrictNX compatible
+         * (i.e. writable sections must not be executable), so must have the
+         * trampoline in a data section.
+         *
+         * Put the trampoline in a dedicated section so the final link can
+         * place it appropriately.
+         *
+         * TODO: Rework xen.efi to not write into the trampoline while it is
+         * part of the main Xen image.
+         */
+        .section .init.trampoline, "a", @progbits
 ENTRY(trampoline_start)
 #include "trampoline.S"
 ENTRY(trampoline_end)
