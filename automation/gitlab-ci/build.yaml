@@ -619,15 +619,15 @@ debian-13-x86_32-gcc-debug:
   variables:
     CONTAINER: debian:13-x86_32
 
-fedora-43-x86_64-gcc:
+fedora-45-x86_64-gcc:
   extends: .gcc-x86_64-build
   variables:
-    CONTAINER: fedora:43-x86_64
+    CONTAINER: fedora:45-x86_64
 
-fedora-43-x86_64-gcc-debug:
+fedora-45-x86_64-gcc-debug:
   extends: .gcc-x86_64-build-debug
   variables:
-    CONTAINER: fedora:43-x86_64
+    CONTAINER: fedora:45-x86_64
 
 ubuntu-18.04-x86_64-gcc:
   extends: .gcc-x86_64-build
