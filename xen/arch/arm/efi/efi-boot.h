@@ -197,6 +197,16 @@ static EFI_STATUS __init efi_process_memory_map_bootinfo(void *map,
 {
     int Index;
 
+    /*
+     * efi_exit_boot() may retry after EFI_INVALID_PARAMETER from
+     * ExitBootServices(). Rebuild the bootinfo view from scratch on each
+     * pass so later boot allocator population doesn't see duplicate banks.
+     */
+    bootinfo_get_mem()->nr_banks = 0;
+#ifdef CONFIG_ACPI
+    bootinfo_get_acpi()->nr_banks = 0;
+#endif
+
     for ( Index = 0; Index < (mmap_size / desc_size); Index++ )
     {
         EFI_MEMORY_DESCRIPTOR *desc_ptr = map + desc_size * Index;
