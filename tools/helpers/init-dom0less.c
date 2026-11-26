@@ -44,18 +44,23 @@ static int alloc_xs_page(struct xc_interface_core *xch,
     return 0;
 }
 
-static bool do_xs_write_dom(struct xs_handle *xsh, xs_transaction_t t,
-                            domid_t domid, char *path, char *val)
+static bool do_xs_write_domx(struct xs_handle *xsh, xs_transaction_t t,
+                             domid_t domid, char *path, char *val, bool dom0)
 {
     char full_path[STR_MAX_LENGTH];
     struct xs_permissions perms[2];
     int rc;
 
-    perms[0].id = domid;
     perms[0].perms = XS_PERM_NONE;
-    perms[1].id = 0;
     perms[1].perms = XS_PERM_READ;
 
+    if (dom0) {
+        perms[0].id = 0;
+        perms[1].id = domid;
+    } else {
+        perms[0].id = domid;
+        perms[1].id = 0;
+    }
     rc = snprintf(full_path, STR_MAX_LENGTH,
                   "/local/domain/%u/%s", domid, path);
     if (rc < 0 || rc >= STR_MAX_LENGTH)
@@ -63,6 +68,18 @@ static bool do_xs_write_dom(struct xs_handle *xsh, xs_transaction_t t,
     if (!xs_write(xsh, t, full_path, val, strlen(val)))
         return false;
     return xs_set_permissions(xsh, t, full_path, perms, 2);
+}
+
+static bool do_xs_write_dom(struct xs_handle *xsh, xs_transaction_t t,
+                            domid_t domid, char *path, char *val)
+{
+    return do_xs_write_domx(xsh, t, domid, path, val, false);
+}
+
+static bool do_xs_write_dom0(struct xs_handle *xsh, xs_transaction_t t,
+                             domid_t domid, char *path, char *val)
+{
+    return do_xs_write_domx(xsh, t, domid, path, val, true);
 }
 
 static bool do_xs_write_libxl(struct xs_handle *xsh, xs_transaction_t t,
@@ -165,29 +182,29 @@ retry_transaction:
     if (!do_xs_write_vm(xsh, t, uuid, "start_time", start_time_str)) goto err;
 
     /* /domain */
-    if (!do_xs_write_dom(xsh, t, domid, "vm", vm_val_str)) goto err;
-    if (!do_xs_write_dom(xsh, t, domid, "name", dom_name_str)) goto err;
-    if (!do_xs_write_dom(xsh, t, domid, "cpu", "")) goto err;
+    if (!do_xs_write_dom0(xsh, t, domid, "vm", vm_val_str)) goto err;
+    if (!do_xs_write_dom0(xsh, t, domid, "name", dom_name_str)) goto err;
+    if (!do_xs_write_dom0(xsh, t, domid, "cpu", "")) goto err;
     for (i = 0; i < info->vcpu_max_id; i++) {
-        rc = snprintf(cpu_str, STR_MAX_LENGTH, "cpu/%u/availability/", i);
+        rc = snprintf(cpu_str, STR_MAX_LENGTH, "cpu/%u/availability", i);
         if (rc < 0 || rc >= STR_MAX_LENGTH)
             goto err;
         rc = -EIO;
-        if (!do_xs_write_dom(xsh, t, domid, cpu_str,
-                             (info->cpupool & (1 << i)) ? "online" : "offline"))
+        if (!do_xs_write_dom0(xsh, t, domid, cpu_str,
+                              (info->cpupool & (1 << i)) ? "online" : "offline"))
             goto err;
     }
 
-    if (!do_xs_write_dom(xsh, t, domid, "memory", "")) goto err;
-    if (!do_xs_write_dom(xsh, t, domid, "memory/static-max", max_memkb_str)) goto err;
-    if (!do_xs_write_dom(xsh, t, domid, "memory/target", target_memkb_str)) goto err;
-    if (!do_xs_write_dom(xsh, t, domid, "memory/videoram", "-1")) goto err;
+    if (!do_xs_write_dom0(xsh, t, domid, "memory", "")) goto err;
+    if (!do_xs_write_dom0(xsh, t, domid, "memory/static-max", max_memkb_str)) goto err;
+    if (!do_xs_write_dom0(xsh, t, domid, "memory/target", target_memkb_str)) goto err;
+    if (!do_xs_write_dom0(xsh, t, domid, "memory/videoram", "-1")) goto err;
 
-    if (!do_xs_write_dom(xsh, t, domid, "device", "")) goto err;
-    if (!do_xs_write_dom(xsh, t, domid, "device/suspend", "")) goto err;
+    if (!do_xs_write_dom0(xsh, t, domid, "device", "")) goto err;
+    if (!do_xs_write_dom0(xsh, t, domid, "device/suspend", "")) goto err;
     if (!do_xs_write_dom(xsh, t, domid, "device/suspend/event-channel", "")) goto err;
 
-    if (!do_xs_write_dom(xsh, t, domid, "control", "")) goto err;
+    if (!do_xs_write_dom0(xsh, t, domid, "control", "")) goto err;
     if (!do_xs_write_dom(xsh, t, domid, "control/shutdown", "")) goto err;
     if (!do_xs_write_dom(xsh, t, domid, "control/feature-poweroff", "1")) goto err;
     if (!do_xs_write_dom(xsh, t, domid, "control/feature-reboot", "1")) goto err;
@@ -196,14 +213,14 @@ retry_transaction:
     if (!do_xs_write_dom(xsh, t, domid, "control/platform-feature-multiprocessor-suspend", "1")) goto err;
     if (!do_xs_write_dom(xsh, t, domid, "control/platform-feature-xs_reset_watches", "1")) goto err;
 
-    if (!do_xs_write_dom(xsh, t, domid, "domid", id_str)) goto err;
+    if (!do_xs_write_dom0(xsh, t, domid, "domid", id_str)) goto err;
     if (!do_xs_write_dom(xsh, t, domid, "data", "")) goto err;
     if (!do_xs_write_dom(xsh, t, domid, "drivers", "")) goto err;
     if (!do_xs_write_dom(xsh, t, domid, "feature", "")) goto err;
     if (!do_xs_write_dom(xsh, t, domid, "attr", "")) goto err;
 
-    if (!do_xs_write_dom(xsh, t, domid, "store/port", xenstore_port_str)) goto err;
-    if (!do_xs_write_dom(xsh, t, domid, "store/ring-ref", ring_ref_str)) goto err;
+    if (!do_xs_write_dom0(xsh, t, domid, "store/port", xenstore_port_str)) goto err;
+    if (!do_xs_write_dom0(xsh, t, domid, "store/ring-ref", ring_ref_str)) goto err;
 
     if (!do_xs_write_libxl(xsh, t, domid, "type", "pvh")) goto err;
     if (!do_xs_write_libxl(xsh, t, domid, "dm-version", "qemu_xen")) goto err;
