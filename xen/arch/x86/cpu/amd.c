@@ -321,7 +321,7 @@ void amd_set_cpuid_user_dis(bool enable)
  * Check for the presence of an AMD erratum. Arguments are defined in amd.h 
  * for each known erratum. Return 1 if erratum is found.
  */
-int cpu_has_amd_erratum(const struct cpuinfo_x86 *cpu, int osvw_id, ...)
+int cpu_has_amd_erratum(const struct cpuinfo_x86 *cpu, ...)
 {
 	va_list ap;
 	u32 range;
@@ -330,23 +330,8 @@ int cpu_has_amd_erratum(const struct cpuinfo_x86 *cpu, int osvw_id, ...)
 	if (cpu->vendor != X86_VENDOR_AMD)
 		return 0;
 
-	if (osvw_id >= 0 && cpu_has(cpu, X86_FEATURE_OSVW)) {
-		u64 osvw_len;
-
-		rdmsrl(MSR_AMD_OSVW_ID_LENGTH, osvw_len);
-
-		if (osvw_id < osvw_len) {
-			u64 osvw_bits;
-
-			rdmsrl(MSR_AMD_OSVW_STATUS + (osvw_id >> 6),
-			       osvw_bits);
-
-			return (osvw_bits >> (osvw_id & 0x3f)) & 1;
-		}
-	}
-
-	/* OSVW unavailable or ID unknown, match family-model-stepping range */
-	va_start(ap, osvw_id);
+	/* Match family-model-stepping range */
+	va_start(ap, cpu);
 
 	ms = (cpu->model << 4) | cpu->stepping;
 	while ((range = va_arg(ap, int))) {
