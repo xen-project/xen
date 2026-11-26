@@ -318,36 +318,6 @@ void amd_set_cpuid_user_dis(bool enable)
 }
 
 /*
- * Check for the presence of an AMD erratum. Arguments are defined in amd.h 
- * for each known erratum. Return 1 if erratum is found.
- */
-int cpu_has_amd_erratum(const struct cpuinfo_x86 *cpu, ...)
-{
-	va_list ap;
-	u32 range;
-	u32 ms;
-	
-	if (cpu->vendor != X86_VENDOR_AMD)
-		return 0;
-
-	/* Match family-model-stepping range */
-	va_start(ap, cpu);
-
-	ms = (cpu->model << 4) | cpu->stepping;
-	while ((range = va_arg(ap, int))) {
-		if ((cpu->family == AMD_MODEL_RANGE_FAMILY(range)) &&
-		    (ms >= AMD_MODEL_RANGE_START(range)) &&
-		    (ms <= AMD_MODEL_RANGE_END(range))) {
-			va_end(ap);
-			return 1;
-		}
-	}
-
-	va_end(ap);
-	return 0;
-}
-
-/*
  * Disable C1-Clock ramping if enabled in PMM7.CpuLowPwrEnh on 8th-generation
  * cores only. Assume BIOS has setup all Northbridges equivalently.
  */
@@ -1208,7 +1178,7 @@ static void cf_check init_amd(struct cpuinfo_x86 *c)
 	if (c->family == 0x10)
 		__clear_bit(X86_FEATURE_MONITOR, c->x86_capability);
 
-	if (!cpu_has_amd_erratum(c, AMD_ERRATUM_121))
+	if (!cpu_has_amd_erratum_121(c))
 		opt_allow_unsafe = 1;
 	else if (opt_allow_unsafe < 0)
 		panic("Xen will not boot on this CPU for security reasons"

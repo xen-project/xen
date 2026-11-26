@@ -12,7 +12,6 @@
 
 # include <xen/event.h>
 
-# include <asm/amd.h> /* cpu_has_amd_erratum() */
 # include <asm/processor.h> /* current_cpu_info */
 # include <asm/x86_emulate.h>
 # include <asm/xstate.h>
@@ -22,9 +21,6 @@
 # undef cpuid
 # undef wbinvd
 
-# define cpu_has_amd_erratum(nr) \
-         cpu_has_amd_erratum(&current_cpu_data, AMD_ERRATUM_##nr)
-
 #else /* !__XEN__ */
 
 /* See gcc bug 100680, but here don't bother making this version dependent. */
@@ -33,8 +29,6 @@
      __asm__ ( "" : "=g" (x_) : "0" (x) ); \
      (typeof(x))x_;                        \
 })
-
-# define cpu_has_amd_erratum(nr) 0
 
 /* For generic assembly code: use macros to define operation/operand sizes. */
 # ifdef __i386__
