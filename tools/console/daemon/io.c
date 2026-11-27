@@ -654,7 +654,7 @@ static int xs_gather(struct xs_handle *xs, const char *dir, ...)
 			break;
 		}
 		if (fmt) {
-			if (sscanf(p, fmt, result) == 0)
+			if (sscanf(p, fmt, result) != 1)
 				ret = EINVAL;
 			free(p);
 		} else
