@@ -88,17 +88,23 @@ int libxl__ms_vm_genid_set(libxl__gc *gc, uint32_t domid,
      */
     xc_hvm_param_get(ctx->xch, domid, HVM_PARAM_VM_GENERATION_ID_ADDR, &paddr);
     if (paddr) {
+        unsigned int offset = paddr & ~XC_PAGE_MASK;
+        size_t size = XC_PAGE_SIZE;
         void *vaddr;
 
-        vaddr = xc_map_foreign_range(ctx->xch, domid, XC_PAGE_SIZE,
+        /* Does the Generation ID cross a page boundary? */
+        if (offset + sizeof(genid) > XC_PAGE_SIZE)
+            size += XC_PAGE_SIZE;
+
+        vaddr = xc_map_foreign_range(ctx->xch, domid, size,
                                      PROT_READ | PROT_WRITE,
                                      paddr >> XC_PAGE_SHIFT);
         if (vaddr == NULL) {
             rc = ERROR_FAIL;
             goto out;
         }
-        memcpy(vaddr + (paddr & ~XC_PAGE_MASK), genid, 2 * sizeof(*genid));
-        munmap(vaddr, XC_PAGE_SIZE);
+        memcpy(vaddr + offset, genid, sizeof(genid));
+        munmap(vaddr, size);
 
         /*
          * The spec requires an ACPI Notify event is injected into the
