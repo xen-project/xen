@@ -124,6 +124,9 @@ config HAS_BRK_ALLOCATOR
 config HAS_COMPAT
 	bool
 
+config HAS_CPU_ONLINE_OFFLINE
+	bool
+
 config HAS_DEVICE_TREE_DISCOVERY
 	bool
 	select DEVICE_TREE_PARSE
@@ -651,8 +654,8 @@ config SYSTEM_SUSPEND
 
 config CPU_ONLINE_OFFLINE
 	bool "CPU online/offline support" if EXPERT
-	depends on X86
-	default y
+	depends on HAS_CPU_ONLINE_OFFLINE
+	default X86
 	help
 	  Enable support for bringing CPUs online and offline at runtime. On
 	  X86 this is required for disabling SMT.

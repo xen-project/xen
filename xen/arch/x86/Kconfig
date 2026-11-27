@@ -18,6 +18,7 @@ config X86
 	select HAS_BRK_ALLOCATOR
 	select HAS_COMPAT
 	select HAS_CPUFREQ
+	select HAS_CPU_ONLINE_OFFLINE
 	select HAS_DIT
 	select HAS_EHCI
 	select HAS_EX_TABLE

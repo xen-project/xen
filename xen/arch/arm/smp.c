@@ -44,6 +44,17 @@ void smp_send_call_function_mask(const cpumask_t *mask)
     }
 }
 
+#ifdef CONFIG_CPU_ONLINE_OFFLINE
+/*
+ * We currently don't support SMT on ARM so we don't need any special logic for
+ * CPU disabling
+ */
+bool arch_cpu_keep_online(unsigned int cpu)
+{
+    return true;
+}
+#endif
+
 /*
  * Local variables:
  * mode: C
