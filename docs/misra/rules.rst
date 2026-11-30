@@ -56,6 +56,11 @@ maintainers if you want to suggest a change.
        failures is documented by
        `C-runtime-failures.rst <docs/misra/C-runtime-failures.rst>`_
 
+   * - `Dir 4.3 <https://gitlab.com/MISRA/MISRA-C/MISRA-C-2012/Example-Suite/-/blob/master/D_04_03.c>`_
+     - Required
+     - Assembly language shall be encapsulated and isolated
+     -
+
    * - `Dir 4.7 <https://gitlab.com/MISRA/MISRA-C/MISRA-C-2012/Example-Suite/-/blob/master/D_04_07.c>`_
      - Required
      - If a function returns error information then that error
