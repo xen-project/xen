@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
      afterwards.
 
 ### Added
+ - On Arm:
+   - R-Car Gen5 PCI host controller support.
 
 ### Removed
  - On Arm:
