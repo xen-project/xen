@@ -193,6 +193,11 @@ static int __init pci_host_rcar4_probe(struct dt_device_node *dev,
 
     bridge = dw_pcie_host_probe(dev, data, &rcar4_pcie_ops,
                                 &rcar4_pcie_child_ops);
+    if ( IS_ERR(bridge) )
+    {
+        ret = PTR_ERR(bridge);
+        goto err;
+    }
 
     app_idx = dt_property_match_string(dev, "reg-names", "app");
     if ( app_idx < 0 )
