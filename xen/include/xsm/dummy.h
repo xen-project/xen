@@ -644,13 +644,6 @@ static XSM_INLINE int xsm_mem_sharing_op(
     return xsm_default_action(action, current->domain, cd);
 }
 
-static XSM_INLINE int xsm_apic(
-    XSM_DEFAULT_ARG struct domain *d, int cmd)
-{
-    XSM_ASSERT_ACTION(XSM_PRIV);
-    return xsm_default_action(action, d, NULL);
-}
-
 static XSM_INLINE int xsm_machine_memory_map(XSM_DEFAULT_VOID)
 {
     XSM_ASSERT_ACTION(XSM_PRIV);
@@ -665,6 +658,13 @@ static XSM_INLINE int xsm_domain_memory_map(
 }
 
 #ifdef CONFIG_PV
+
+static XSM_INLINE int xsm_apic(
+    XSM_DEFAULT_ARG struct domain *d, int cmd)
+{
+    XSM_ASSERT_ACTION(XSM_PRIV);
+    return xsm_default_action(action, d, NULL);
+}
 
 static XSM_INLINE int xsm_do_mca(XSM_DEFAULT_VOID)
 {
