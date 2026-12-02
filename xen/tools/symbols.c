@@ -178,6 +178,16 @@ static int read_symbol(FILE *in, struct sym_entry *s)
 		*sym++ = '#';
 	}
 	strcpy(sym, str);
+
+	/* Only the table loaded into Xen is limited, not --xensyms maps. */
+	if (!map_only && s->len - 1 >= KSYM_NAME_LEN) {
+		fprintf(stderr,
+			"Ignoring symbol '%s': too long (%u bytes, maximum %u)\n",
+			SYMBOL_NAME(s), s->len - 1, KSYM_NAME_LEN - 1U);
+		free(s->sym);
+		goto skip_tail;
+	}
+
 	if (sort_by_name || map_only)
 		s->orig_symbol = strdup(SYMBOL_NAME(s));
 	s->type = stype; /* As s->sym[0] may end up mangled. */
