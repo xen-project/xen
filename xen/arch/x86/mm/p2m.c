@@ -2578,11 +2578,8 @@ int xenmem_add_to_physmap_one(
         break;
 
     case XENMAPSPACE_grant_table:
-        /*
-         * We (gnttab_map_frame_begin()) acquired a lock and took a ref of the
-         * page underlying the MFN at the top.
-         */
-        gnttab_map_frame_end(d, mfn);
+        /* We (gnttab_map_frame_begin()) acquired a lock at the top. */
+        gnttab_map_frame_end(d);
         break;
     }
 

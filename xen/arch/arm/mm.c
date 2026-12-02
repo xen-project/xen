@@ -1474,8 +1474,9 @@ int xenmem_add_to_physmap_one(
 
     /*
      * For XENMAPSPACE_gmfn_foreign if we failed to add the mapping, we need
-     * to drop the reference we took earlier. In all other cases we need to
-     * drop any reference we took earlier (perhaps indirectly).
+     * to drop the reference we took earlier. For XENMAPSPACE_grant_table we
+     * need to drop the grant table lock. In all other cases we need to drop
+     * any reference we took earlier.
      */
     switch ( space )
     {
@@ -1485,7 +1486,7 @@ int xenmem_add_to_physmap_one(
         break;
 
     case XENMAPSPACE_grant_table:
-        gnttab_map_frame_end(d, mfn);
+        gnttab_map_frame_end(d);
         break;
 
     case XENMAPSPACE_gmfn_foreign:
