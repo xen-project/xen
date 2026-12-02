@@ -541,8 +541,6 @@ int arch_vcpu_create(struct vcpu *v)
         if ( (rc = init_vcpu_msr_policy(v)) )
             goto fail;
     }
-    else if ( (rc = xstate_alloc_save_area(v)) != 0 )
-        return rc;
 
     spin_lock_init(&v->arch.vpmu.vpmu_lock);
 

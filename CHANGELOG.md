@@ -32,6 +32,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
    - The example stubdom "c-stubdom" has been removed.
    - The grub-pv stubdom has been removed.  A grub-pv stubdom from an older
      Xen version (e.g. 4.22) will still work with Xen 4.23.
+   - MPX (Memory Protection Extensions) support has been fully removed.  Intel
+     removed support in hardware in 2019, and Xen 4.14 (2020) stopped offering
+     it to VMs by default.  VMs with MPX cannot be migrated or restored onto
+     this version of Xen, and need reconfiguring without MPX first.
 
 ## [4.22.0](https://xenbits.xenproject.org/gitweb/?p=xen.git;a=shortlog;h=staging) - 2026-07-30
 

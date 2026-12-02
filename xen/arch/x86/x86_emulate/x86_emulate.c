@@ -35,9 +35,6 @@
 })
 
 # define cpu_has_amd_erratum(nr) 0
-# define cpu_has_mpx false
-# define read_bndcfgu() 0
-# define xstate_set_init(what)
 
 /* For generic assembly code: use macros to define operation/operand sizes. */
 # ifdef __i386__
@@ -1234,46 +1231,6 @@ static bool is_branch_step(struct x86_emulate_ctxt *ctxt,
     return debugctl & IA32_DEBUGCTLMSR_BTF;
 }
 
-static void adjust_bnd(struct x86_emulate_ctxt *ctxt,
-                       const struct x86_emulate_ops *ops, enum vex_pfx pfx)
-{
-    uint64_t xcr0, bndcfg;
-    int rc;
-
-    if ( pfx == vex_f2 || !cpu_has_mpx || !vcpu_has_mpx() )
-        return;
-
-    if ( !ops->read_xcr || ops->read_xcr(0, &xcr0, ctxt) != X86EMUL_OKAY ||
-         !(xcr0 & X86_XCR0_BNDREGS) || !(xcr0 & X86_XCR0_BNDCSR) )
-    {
-        ASSERT(!ctxt->event_pending);
-        return;
-    }
-
-    if ( !mode_ring0() )
-        bndcfg = read_bndcfgu();
-    else if ( !ops->read_msr ||
-              (rc = ops->read_msr(MSR_IA32_BNDCFGS, &bndcfg,
-                                  ctxt)) != X86EMUL_OKAY )
-    {
-        if ( rc == X86EMUL_EXCEPTION )
-            x86_emul_reset_event(ctxt);
-        return;
-    }
-    if ( (bndcfg & IA32_BNDCFGS_ENABLE) && !(bndcfg & IA32_BNDCFGS_PRESERVE) )
-    {
-        /*
-         * Using BNDMK or any other MPX instruction here is pointless, as
-         * we run with MPX disabled ourselves, and hence they're all no-ops.
-         * Therefore we have two ways to clear BNDn: Enable MPX temporarily
-         * (in which case executing any suitable non-prefixed branch
-         * instruction would do), or use XRSTOR.
-         */
-        xstate_set_init(X86_XCR0_BNDREGS);
-    }
- done:;
-}
-
 int cf_check x86emul_unhandleable_rw(
     enum x86_segment seg,
     unsigned long offset,
@@ -1952,7 +1909,6 @@ x86_emulate(
     case 0x70 ... 0x7f: /* jcc (short) */
         if ( test_cc(b, _regs.eflags) )
             jmp_rel((int32_t)src.val);
-        adjust_bnd(ctxt, ops, vex.pfx);
         break;
 
     case 0x80: case 0x81: case 0x82: case 0x83: /* Grp1 */
@@ -2363,7 +2319,6 @@ x86_emulate(
              (rc = ops->insn_fetch(dst.val, NULL, 0, ctxt)) )
             goto done;
         _regs.r(ip) = dst.val;
-        adjust_bnd(ctxt, ops, vex.pfx);
         break;
 
     case 0xc4: /* les */
@@ -2596,15 +2551,12 @@ x86_emulate(
         op_bytes = ((op_bytes == 4) && mode_64bit()) ? 8 : op_bytes;
         src.val = _regs.r(ip);
         jmp_rel(rel);
-        adjust_bnd(ctxt, ops, vex.pfx);
         goto push;
     }
 
     case 0xe9: /* jmp (near) */
     case 0xeb: /* jmp (short) */
         jmp_rel((int32_t)src.val);
-        if ( !(b & 2) )
-            adjust_bnd(ctxt, ops, vex.pfx);
         break;
 
     case 0xea: /* jmp (far, absolute) */
@@ -2887,14 +2839,12 @@ x86_emulate(
                 goto done;
             _regs.r(ip) = src.val;
             src.val = dst.val;
-            adjust_bnd(ctxt, ops, vex.pfx);
             goto push;
         case 4: /* jmp (near) */
             if ( (rc = ops->insn_fetch(src.val, NULL, 0, ctxt)) )
                 goto done;
             _regs.r(ip) = src.val;
             dst.type = OP_NONE;
-            adjust_bnd(ctxt, ops, vex.pfx);
             break;
         case 3: /* call (far, absolute indirect) */
         case 5: /* jmp (far, absolute indirect) */
@@ -4983,7 +4933,6 @@ x86_emulate(
     case X86EMUL_OPC(0x0f, 0x80) ... X86EMUL_OPC(0x0f, 0x8f): /* jcc (near) */
         if ( test_cc(b, _regs.eflags) )
             jmp_rel((int32_t)src.val);
-        adjust_bnd(ctxt, ops, vex.pfx);
         break;
 
     case X86EMUL_OPC(0x0f, 0x90) ... X86EMUL_OPC(0x0f, 0x9f): /* setcc */

@@ -632,16 +632,18 @@ int xc_cpuid_apply_policy(xc_interface *xch, uint32_t domid, bool restore,
          * Specifically:
          * - Clamp max leaves.
          * - Re-enable features which have become (possibly) off by default.
+         *
+         * Exceptions:
+         * - MPX support has been removed in Xen, so is not considered for
+         *   re-inclusion.  A VM which was genuinely using MPX will get
+         *   rejected due to its XSTATE and/or MSR_BNDCFGS record.  Other VMs
+         *   might see the feature disappear but they're unlikely to notice,
+         *   let alone care.
          */
 
         p->policy.basic.rdrand = test_bit(X86_FEATURE_RDRAND, host_featureset);
         p->policy.feat.hle = test_bit(X86_FEATURE_HLE, host_featureset);
         p->policy.feat.rtm = test_bit(X86_FEATURE_RTM, host_featureset);
-
-        if ( hvm )
-        {
-            p->policy.feat.mpx = test_bit(X86_FEATURE_MPX, host_featureset);
-        }
 
         p->policy.basic.max_leaf = min(p->policy.basic.max_leaf, 0xdu);
         p->policy.feat.max_subleaf = min(p->policy.feat.max_subleaf, 0x2u);

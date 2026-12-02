@@ -208,9 +208,6 @@ static void recalculate_xstate(struct cpu_policy *p)
     if ( p->basic.avx )
         xstates |= X86_XCR0_YMM;
 
-    if ( p->feat.mpx )
-        xstates |= X86_XCR0_BNDREGS | X86_XCR0_BNDCSR;
-
     if ( p->feat.avx512f )
         xstates |= X86_XCR0_OPMASK | X86_XCR0_ZMM | X86_XCR0_HI_ZMM;
 
@@ -847,9 +844,6 @@ static void __init calculate_hvm_max_policy(void)
 
         if ( !cpu_has_vmx_invpcid )
             __clear_bit(X86_FEATURE_INVPCID, fs);
-
-        if ( !cpu_has_vmx_mpx )
-            __clear_bit(X86_FEATURE_MPX, fs);
 
         if ( !cpu_has_vmx_xsaves )
             __clear_bit(X86_FEATURE_XSAVES, fs);
