@@ -1359,8 +1359,7 @@ map_grant_ref(
 
     /*
      * After a v1 -> v2 change behind our backs "ref" may now be out of
-     * bounds.  While after a v2 -> v1 -> v2 change "ref" would still be
-     * suitably bounded, the underlying status page may have moved.
+     * bounds, and "status" would still point at the flags of the v1 entry.
      */
     if ( evaluate_nospec(rgt->gt_version == 1
                          ? status != &shah->flags
@@ -1889,39 +1888,9 @@ gnttab_unpopulate_status_frames(struct domain *d, struct grant_table *gt)
                 return rc;
             }
         }
-
-        BUG_ON(page_get_owner(pg) != d);
-        put_page_alloc_ref(pg);
-
-        if ( pg->count_info & ~PGC_xen_heap )
-        {
-            if ( paging_mode_translate(d) )
-            {
-                gprintk(XENLOG_ERR,
-                        "Wrong page state %#lx of status frame %u (GFN %#lx)\n",
-                        pg->count_info, i, gfn_x(gfn));
-                domain_crash(d);
-            }
-            else
-            {
-                if ( get_page(pg, d) )
-                    set_bit(_PGC_allocated, &pg->count_info);
-                while ( i-- )
-                    share_xen_page_with_guest(virt_to_page(gt->status[i]),
-                                              d, SHARE_rw);
-            }
+        else if ( (pg->count_info & PGC_count_mask) > 1 )
             return -EBUSY;
-        }
-
-        page_set_owner(pg, NULL);
     }
-
-    for ( i = 0; i < nr_status_frames(gt); i++ )
-    {
-        free_xenheap_page(gt->status[i]);
-        gt->status[i] = NULL;
-    }
-    gt->nr_status_frames = 0;
 
     return 0;
 }
@@ -3352,6 +3321,8 @@ gnttab_set_version(XEN_GUEST_HANDLE_PARAM(gnttab_set_version_t) uop)
     /* Make sure there's no crud left over from the old version. */
     for ( i = 0; i < nr_grant_frames(gt); i++ )
         clear_page(gt->shared_raw[i]);
+    for ( i = 0; i < nr_status_frames(gt); i++ )
+        clear_page(gt->status[i]);
 
     /* Restore the first 8 entries (toolstack reserved grants). */
     if ( gt->gt_version )
@@ -3433,6 +3404,15 @@ gnttab_get_status_frames(XEN_GUEST_HANDLE_PARAM(gnttab_get_status_frames_t) uop,
     op.status = GNTST_okay;
 
     grant_read_lock(gt);
+
+    if ( unlikely(gt->gt_version != 2) )
+    {
+        gdprintk(XENLOG_INFO,
+                 "Grant table v%u in use by %pd has no status frames\n",
+                 gt->gt_version, d);
+        op.status = GNTST_general_error;
+        goto unlock;
+    }
 
     if ( unlikely(op.nr_frames > nr_status_frames(gt)) )
     {
@@ -4369,28 +4349,14 @@ int gnttab_map_frame_begin(
     else
         rc = gnttab_get_shared_frame_mfn(d, idx, mfn);
 
-    if ( !rc )
-    {
-        struct page_info *pg = mfn_to_page(*mfn);
-
-        /*
-         * Make sure gnttab_unpopulate_status_frames() won't (successfully)
-         * free the page until our caller has completed its operation.
-         */
-        if ( !get_page(pg, d) )
-            rc = -EBUSY;
-    }
-
     if ( rc )
         grant_write_unlock(d->grant_table);
 
     return rc;
 }
 
-void gnttab_map_frame_end(struct domain *d, mfn_t mfn)
+void gnttab_map_frame_end(struct domain *d)
 {
-    put_page(mfn_to_page(mfn));
-
     grant_write_unlock(d->grant_table);
 }
 
