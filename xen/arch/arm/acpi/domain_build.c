@@ -263,6 +263,34 @@ static void __init acpi_xsdt_modify_entry(u64 entry[],
     }
 }
 
+static bool __init acpi_xsdt_remove_entry(uint64_t entry[],
+                                          unsigned long *entry_count,
+                                          const char *signature)
+{
+    unsigned long i;
+    struct acpi_table_header *table;
+    uint64_t size = sizeof(*table);
+
+    for ( i = 0; i < *entry_count; i++ )
+    {
+        table = acpi_os_map_memory(entry[i], size);
+        if ( !table )
+            continue;
+
+        if ( ACPI_COMPARE_NAME(table->signature, signature) )
+        {
+            acpi_os_unmap_memory(table, size);
+            memmove(&entry[i], &entry[i + 1],
+                    (*entry_count - i - 1) * sizeof(uint64_t));
+            (*entry_count)--;
+            return true;
+        }
+        acpi_os_unmap_memory(table, size);
+    }
+
+    return false;
+}
+
 static int __init acpi_create_xsdt(struct domain *d, struct membank tbl_add[])
 {
     struct acpi_table_header *table = NULL;
@@ -298,6 +326,9 @@ static int __init acpi_create_xsdt(struct domain *d, struct membank tbl_add[])
                            ACPI_SIG_FADT, tbl_add[TBL_FADT].start);
     acpi_xsdt_modify_entry(xsdt->table_offset_entry, entry_count,
                            ACPI_SIG_MADT, tbl_add[TBL_MADT].start);
+    if ( acpi_xsdt_remove_entry(xsdt->table_offset_entry, &entry_count,
+                                ACPI_SIG_PPTT) )
+        table_size -= sizeof(uint64_t);
     xsdt->table_offset_entry[entry_count] = tbl_add[TBL_STAO].start;
 
     xsdt->header.length = table_size;
