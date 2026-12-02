@@ -55,11 +55,11 @@ int mem_sharing_gref_to_gfn(struct grant_table *gt, grant_ref_t ref,
 
 /*
  * These need to be used as a pair, as the first (in the success case) returns
- * with a lock and page reference held which the second needs to drop.
+ * with a lock which the second needs to drop.
  */
 int gnttab_map_frame_begin(struct domain *d, unsigned long idx, gfn_t gfn,
                            mfn_t *mfn);
-void gnttab_map_frame_end(struct domain *d, mfn_t mfn);
+void gnttab_map_frame_end(struct domain *d);
 
 unsigned int gnttab_resource_max_frames(const struct domain *d, unsigned int id);
 
@@ -104,7 +104,7 @@ static inline int gnttab_map_frame_begin(struct domain *d, unsigned long idx,
     return -EINVAL;
 }
 
-static inline void gnttab_map_frame_end(struct domain *d, mfn_t mfn) {}
+static inline void gnttab_map_frame_end(struct domain *d) {}
 
 static inline unsigned int gnttab_resource_max_frames(
     const struct domain *d, unsigned int id)
