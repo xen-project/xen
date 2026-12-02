@@ -1627,12 +1627,12 @@ static void _domain_pause(struct domain *d, bool sync)
 
     atomic_inc(&d->pause_count);
 
+    for_each_vcpu ( d, v )
+        vcpu_sleep_nosync(v);
+
     if ( sync )
         for_each_vcpu ( d, v )
-            vcpu_sleep_sync(v);
-    else
-        for_each_vcpu ( d, v )
-            vcpu_sleep_nosync(v);
+            vcpu_wait_sleep(v);
 
     arch_domain_pause(d);
 }

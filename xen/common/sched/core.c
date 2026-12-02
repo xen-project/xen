@@ -1000,10 +1000,8 @@ void vcpu_sleep_nosync(struct vcpu *v)
     rcu_read_unlock(&sched_res_rculock);
 }
 
-void vcpu_sleep_sync(struct vcpu *v)
+void vcpu_wait_sleep(struct vcpu *v)
 {
-    vcpu_sleep_nosync(v);
-
     while ( !vcpu_runnable(v) && v->is_running )
         cpu_relax();
 
@@ -1011,6 +1009,12 @@ void vcpu_sleep_sync(struct vcpu *v)
     smp_rmb();
 
     sync_vcpu_execstate(v);
+}
+
+void vcpu_sleep_sync(struct vcpu *v)
+{
+    vcpu_sleep_nosync(v);
+    vcpu_wait_sleep(v);
 }
 
 void vcpu_wake(struct vcpu *v)
