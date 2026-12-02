@@ -892,7 +892,7 @@ ret_t do_platform_op(
 
     case XENPF_get_symbol:
     {
-        static char name[KSYM_NAME_LEN + 1]; /* protected by xenpf_lock */
+        static char name[KSYM_NAME_LEN]; /* protected by xenpf_lock */
         XEN_GUEST_HANDLE(char) nameh;
         uint32_t namelen, copylen;
         unsigned long addr;

@@ -3,7 +3,8 @@
 
 #include <xen/types.h>
 
-#define KSYM_NAME_LEN 127
+/* Longest symbol name, including the terminating NUL. */
+#define KSYM_NAME_LEN 128
 
 /*
  * Typedef for the callback functions that symbols_lookup

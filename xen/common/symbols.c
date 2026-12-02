@@ -113,7 +113,7 @@ const char *symbols_lookup(unsigned long addr,
     unsigned long symbol_end = 0;
     const struct virtual_region *region;
 
-    namebuf[KSYM_NAME_LEN] = 0;
+    namebuf[KSYM_NAME_LEN - 1] = 0;
     namebuf[0] = 0;
 
     region = find_text_region(addr);
@@ -247,7 +247,7 @@ int xensyms_read(uint32_t *symnum, char *type,
 
 unsigned long symbols_lookup_by_name(const char *symname)
 {
-    char name[KSYM_NAME_LEN + 1];
+    char name[KSYM_NAME_LEN];
 #ifdef CONFIG_FAST_SYMBOL_LOOKUP
     unsigned long low, high;
 #else
@@ -299,7 +299,7 @@ unsigned long symbols_lookup_by_name(const char *symname)
 
 static void __init test_lookup(unsigned long addr, const char *expected)
 {
-    char buf[KSYM_NAME_LEN + 1];
+    char buf[KSYM_NAME_LEN];
     const char *name, *symname;
     unsigned long size, offs;
 

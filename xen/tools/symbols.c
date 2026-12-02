@@ -33,7 +33,7 @@
 #include <stdbool.h>
 #include <ctype.h>
 
-#define KSYM_NAME_LEN		127
+#define KSYM_NAME_LEN		128
 
 
 struct sym_entry {
@@ -338,6 +338,7 @@ static void write_src(void)
 	unsigned int i, k, off, ends;
 	unsigned int best_idx[256];
 	unsigned int *markers;
+	/* Type byte, then the longest name with its terminating NUL. */
 	char buf[KSYM_NAME_LEN+1];
 
 	if (map_only) {
