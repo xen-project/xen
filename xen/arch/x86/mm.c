@@ -6381,6 +6381,10 @@ void populate_perdomain_mapping(const struct vcpu *v, unsigned long va,
     ASSERT(!nr || !l3_table_offset(va ^ (va + nr * PAGE_SIZE - 1)));
     ASSERT(local_irq_is_enabled());
 
+    /* Area-owned pages are installed by create_perdomain_mapping() only. */
+    ASSERT(!(flags & _PAGE_AVAIL0));
+    flags &= ~_PAGE_AVAIL0;
+
     if ( !nr )
         return;
 
