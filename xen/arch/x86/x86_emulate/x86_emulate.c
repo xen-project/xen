@@ -7407,12 +7407,14 @@ x86_emulate(
                                   X86_EXC_UD);
             host_and_vcpu_must_have(avx512f);
             avx512_vlen_check(false);
+            get_fpu(X86EMUL_FPU_zmm);
             opc = init_evex(stub);
         }
         else
         {
             generate_exception_if(vex.w || vex.reg != 0xf, X86_EXC_UD);
             host_and_vcpu_must_have(f16c);
+            get_fpu(X86EMUL_FPU_ymm);
             opc = init_prefixes(stub);
         }
 
