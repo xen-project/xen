@@ -28,8 +28,6 @@
 #include <asm/io.h>
 #include <asm/riscv_encoding.h>
 
-#define APLIC_DEFAULT_PRIORITY  1
-
 static struct aplic_priv aplic = {
     .lock = SPIN_LOCK_UNLOCKED,
 };
@@ -131,23 +129,23 @@ static void __init aplic_init_hw_interrupts(void)
 {
     unsigned int i;
 
-    /* Disable all interrupts */
-    for ( i = 0; i < ARRAY_SIZE(aplic.regs->clrie); i++)
-        writel(~0U, &aplic.regs->clrie[i]);
+    /*
+     * Stop delivery, keeping the delivery mode, so that no source left
+     * active by firmware can raise an interrupt while being made inactive.
+     */
+    writel(APLIC_DOMAINCFG_DM, &aplic.regs->domaincfg);
 
-    /* Set interrupt type and default priority for all interrupts */
+    /*
+     * Make all sources inactive. Per the AIA spec, the pending and enable
+     * bits and target[i] of an inactive source are then read-only zero.
+     */
     for ( i = 0; i < aplic_info.num_irqs; i++ )
-    {
         writel(0, &aplic.regs->sourcecfg[i]);
-        /*
-         * Low bits of target register contains Interrupt Priority bits which
-         * can't be zero according to AIA spec.
-         * Thereby they are initialized to APLIC_DEFAULT_PRIORITY.
-         */
-        writel(APLIC_DEFAULT_PRIORITY, &aplic.regs->target[i]);
-    }
 
+    /* Xen supports only MSI delivery mode, so force it. */
     writel(APLIC_DOMAINCFG_IE | APLIC_DOMAINCFG_DM, &aplic.regs->domaincfg);
+    if ( !aplic_msi_mode() )
+        panic("APLIC: MSI delivery mode isn't supported\n");
 }
 
 static int __init cf_check aplic_init(void)
