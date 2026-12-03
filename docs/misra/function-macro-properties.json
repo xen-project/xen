@@ -496,15 +496,6 @@
       },
       {
          "type": "function",
-         "value": "^.*efi_boot_mem_unused.*$",
-         "properties":{
-            "pointee_write": "1..=always",
-            "pointee_read": "1..=never",
-            "taken": ""
-         }
-      },
-      {
-         "type": "function",
          "value": "^collect_time_info.*$",
          "properties":{
             "pointee_write": "2=always",
