@@ -98,13 +98,15 @@ static void __init imx_lpuart_init_postirq(struct serial_port *port)
     temp |= (UARTCTRL_RIE | UARTCTRL_TIE);
     temp |= UARTCTRL_ILIE;
     imx_lpuart_write(uart, UARTCTRL, temp);
+
+    serial_async_transmit(port);
 }
 
 static int imx_lpuart_tx_ready(struct serial_port *port)
 {
     struct imx_lpuart *uart = port->uart;
 
-    return imx_lpuart_read(uart, UARTSTAT) & UARTSTAT_TC;
+    return !!(imx_lpuart_read(uart, UARTSTAT) & UARTSTAT_TDRE);
 }
 
 static void imx_lpuart_putc(struct serial_port *port, char c)
