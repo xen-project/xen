@@ -55,6 +55,13 @@ void *__init brk_alloc(size_t size)
 
 void __init brk_cease(void)
 {
+    /*
+     * Per-arch code may have further adjusted brk_end (e.g. for alignment).
+     * Bail if we're called a 2nd time (in particular from brk_free_unused()).
+     */
+    if ( brk_end )
+        return;
+
     allocated = ROUNDUP(allocated, PAGE_SIZE);
 
     brk_end = (unsigned long)__brk_start + allocated;
