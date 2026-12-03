@@ -186,8 +186,8 @@ static int cf_check parse_gnttab_max_maptrack_frames(const char *arg)
 #define GNTTAB_MAX_VERSION 2
 #endif
 
-unsigned int __read_mostly opt_gnttab_max_version = GNTTAB_MAX_VERSION;
-static bool __read_mostly opt_transitive_grants = true;
+unsigned int __ro_after_init opt_gnttab_max_version = GNTTAB_MAX_VERSION;
+static bool __ro_after_init opt_transitive_grants = true;
 #ifdef CONFIG_PV
 static bool __ro_after_init opt_grant_transfer = true;
 #else
@@ -4274,7 +4274,7 @@ unsigned int gnttab_resource_max_frames(const struct domain *d, unsigned int id)
         break;
 
     case XENMEM_resource_grant_table_id_status:
-        if ( GNTTAB_MAX_VERSION < 2 )
+        if ( opt_gnttab_max_version < 2 )
             break;
 
         nr = grant_to_status_frames(gt->max_grant_frames);
