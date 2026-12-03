@@ -39,7 +39,8 @@ int replace_grant_p2m_mapping(uint64_t addr, mfn_t frame,
                               uint64_t new_addr, unsigned int flags)
 {
     unsigned long gfn = (unsigned long)(addr >> PAGE_SHIFT);
-    p2m_type_t type;
+    p2m_type_t type, exp_type = (flags & GNTMAP_readonly) ? p2m_grant_map_ro
+                                                          : p2m_grant_map_rw;
     mfn_t old_mfn;
     struct domain *d = current->domain;
 
@@ -47,7 +48,7 @@ int replace_grant_p2m_mapping(uint64_t addr, mfn_t frame,
         return GNTST_general_error;
 
     old_mfn = get_gfn_query(d, gfn, &type);
-    if ( !p2m_is_grant(type) || !mfn_eq(old_mfn, frame) )
+    if ( type != exp_type || !mfn_eq(old_mfn, frame) )
     {
         put_gfn(d, gfn);
         gdprintk(XENLOG_WARNING,
