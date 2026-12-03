@@ -42,7 +42,7 @@ void vsbi_handle_ecall(struct cpu_user_regs *regs)
     else
     {
         gprintk(XENLOG_ERR, "Unsupported Guest SBI EID #%#lx, FID #%lu\n",
-                eid, regs->a1);
+                eid, fid);
         ret = SBI_ERR_NOT_SUPPORTED;
     }
 
