@@ -1596,11 +1596,29 @@ int replace_grant_host_mapping(unsigned long addr, mfn_t mfn,
     gfn_t gfn = gaddr_to_gfn(addr);
     struct domain *d = current->domain;
     int rc;
+    mfn_t old_mfn;
+    p2m_type_t type, exp_type = (flags & GNTMAP_readonly) ? p2m_grant_map_ro
+                                                          : p2m_grant_map_rw;
+    struct p2m_domain *p2m = p2m_get_hostp2m(d);
 
     if ( new_addr != 0 || (flags & GNTMAP_contains_pte) )
         return GNTST_general_error;
 
-    rc = guest_physmap_remove_page(d, gfn, mfn, 0);
+    p2m_write_lock(p2m);
+
+    old_mfn = p2m_get_entry(p2m, gfn, &type, NULL, NULL, NULL);
+    if ( type != exp_type || !mfn_eq(old_mfn, mfn) )
+    {
+        p2m_write_unlock(p2m);
+        gdprintk(XENLOG_WARNING,
+                 "Old mapping invalid (type %d, mfn %"PRI_mfn", frame %"PRI_mfn")\n",
+                 type, mfn_x(old_mfn), mfn_x(mfn));
+        return GNTST_general_error;
+    }
+
+    rc = p2m_set_entry(p2m, gfn, 1, INVALID_MFN, p2m_invalid, p2m_access_rwx);
+
+    p2m_write_unlock(p2m);
 
     return rc ? GNTST_general_error : GNTST_okay;
 }
