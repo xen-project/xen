@@ -94,7 +94,7 @@ struct alt_call {
                   ".popsection"                                    \
                   : ALT_CALL ## n ## _OUT, "=a" (ret_),            \
                     "=r" (r10_), "=r" (r11_) ASM_CALL_CONSTRAINT   \
-                  : [addr] "i" (&(func)), "g" (func)               \
+                  : [addr] "i" (&(func))                           \
                   : "memory" );                                    \
     ret_;                                                          \
 })
