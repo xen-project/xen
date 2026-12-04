@@ -1055,7 +1055,10 @@ int arch_domain_soft_reset(struct domain *d)
     if ( owner )
         put_page(page);
     if ( owner != d )
+    {
+        ASSERT_UNREACHABLE();
         return -EILSEQ;
+    }
 
     mfn = page_to_mfn(page);
     gfn = mfn_to_gfn(d, mfn);

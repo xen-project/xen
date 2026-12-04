@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
  - XEN_DOMCTL_DEV_DT's, FLASK_[GS]ETBOOL's, FLASK_CONTEXT_TO_SID's, and
    FLASK_DEVICETREE_LABEL's input string sizes need to include the nul
    terminator.
+ - XENMEM_decrease_reservation no longer removes special pages; use
+   XENMEM_remove_from_physmap.
  - On Arm:
    - DesignWare PCIe host bridges use iATU window 0 for config space by
      default.  Use "pci-dw-legacy-cfg-atu" with hardware domain kernels

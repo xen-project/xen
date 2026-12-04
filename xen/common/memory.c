@@ -441,7 +441,7 @@ int guest_remove_page(struct domain *d, unsigned long gmfn)
 
         rc = guest_physmap_remove_page(d, _gfn(gmfn), mfn, 0);
         if ( rc )
-            goto out_put_gfn;
+            goto out_put;
 
         put_gfn(d, gmfn);
 
@@ -452,7 +452,7 @@ int guest_remove_page(struct domain *d, unsigned long gmfn)
     if ( p2mt == p2m_mmio_direct )
     {
         rc = -EPERM;
-        goto out_put_gfn;
+        goto out_put;
     }
 #else
     mfn = gfn_to_mfn(d, _gfn(gmfn));
@@ -480,7 +480,7 @@ int guest_remove_page(struct domain *d, unsigned long gmfn)
         if ( rc )
         {
             mem_sharing_notify_enomem(d, gmfn, false);
-            goto out_put_gfn;
+            goto out_put;
         }
         /* Maybe the mfn changed */
         mfn = get_gfn_query_unlocked(d, gmfn, &p2mt);
@@ -500,6 +500,13 @@ int guest_remove_page(struct domain *d, unsigned long gmfn)
                      d->domain_id, gmfn);
 
         return -ENXIO;
+    }
+
+    /* Special pages must be removed using XENMEM_remove_from_physmap. */
+    if ( is_special_page(page) )
+    {
+        rc = -EPERM;
+        goto out_put;
     }
 
     /*
@@ -529,8 +536,8 @@ int guest_remove_page(struct domain *d, unsigned long gmfn)
     if ( !rc && !is_domain_direct_mapped(d) )
         put_page_alloc_ref(page);
 
+ out_put:
 #ifdef CONFIG_X86
- out_put_gfn:
     put_gfn(d, gmfn);
 #endif
 
