@@ -995,11 +995,15 @@ int arch_domain_soft_reset(struct domain *d)
 
     /*
      * The shared_info page needs to be replaced with a new page, otherwise we
-     * will get a hole if the domain does XENMAPSPACE_shared_info.
+     * will get a hole if the domain does XENMAPSPACE_shared_info.  Take a
+     * transient reference just to ensure the page state is as expected.
      */
 
     owner = page_get_owner_and_reference(page);
-    ASSERT( owner == d );
+    if ( owner )
+        put_page(page);
+    if ( owner != d )
+        return -EILSEQ;
 
     mfn = page_to_mfn(page);
     gfn = mfn_to_gfn(d, mfn);
@@ -1009,7 +1013,7 @@ int arch_domain_soft_reset(struct domain *d)
      * to the domain's address space and there is nothing to replace.
      */
     if ( gfn_eq(gfn, INVALID_GFN) )
-        goto exit_put_page;
+        return 0;
 
     if ( !mfn_eq(get_gfn_query(d, gfn_x(gfn), &p2mt), mfn) )
     {
@@ -1059,8 +1063,6 @@ int arch_domain_soft_reset(struct domain *d)
 
  exit_put_gfn:
     put_gfn(d, gfn_x(gfn));
- exit_put_page:
-    put_page(page);
 
     return ret;
 }
