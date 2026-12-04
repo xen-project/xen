@@ -183,11 +183,11 @@ static void vgic_mmio_write_target(struct vcpu *vcpu,
 static unsigned long vgic_mmio_read_sgipend(struct vcpu *vcpu,
                                             paddr_t addr, unsigned int len)
 {
-    uint32_t intid = VGIC_ADDR_TO_INTID(addr, 8);
+    uint32_t intid = addr & 0x0fU;
     uint32_t val = 0;
     unsigned int i;
 
-    ASSERT(intid < VGIC_NR_SGIS);
+    ASSERT(intid + len <= VGIC_NR_SGIS);
 
     for ( i = 0; i < len; i++ )
     {
@@ -205,11 +205,11 @@ static void vgic_mmio_write_sgipendc(struct vcpu *vcpu,
                                      paddr_t addr, unsigned int len,
                                      unsigned long val)
 {
-    uint32_t intid = VGIC_ADDR_TO_INTID(addr, 8);
+    uint32_t intid = addr & 0x0fU;
     unsigned int i;
     unsigned long flags;
 
-    ASSERT(intid < VGIC_NR_SGIS);
+    ASSERT(intid + len <= VGIC_NR_SGIS);
 
     for ( i = 0; i < len; i++ )
     {
@@ -230,11 +230,11 @@ static void vgic_mmio_write_sgipends(struct vcpu *vcpu,
                                      paddr_t addr, unsigned int len,
                                      unsigned long val)
 {
-    uint32_t intid = VGIC_ADDR_TO_INTID(addr, 8);
+    uint32_t intid = addr & 0x0fU;
     unsigned int i;
     unsigned long flags;
 
-    ASSERT(intid < VGIC_NR_SGIS);
+    ASSERT(intid + len <= VGIC_NR_SGIS);
 
     for ( i = 0; i < len; i++ )
     {
