@@ -185,6 +185,13 @@ void vgic_mmio_write_spending(struct vcpu *vcpu,
     unsigned long flags;
     irq_desc_t *desc;
 
+    /*
+     * In GICv2, writes to SGI bits in GICD_ISPENDR0 are ignored (Arm IHI
+     * 0048B.b, 4.3.7).
+     */
+    if ( !intid && vcpu->domain->arch.vgic.version == GIC_V2 )
+        val &= ~GENMASK(VGIC_NR_SGIS - 1, 0);
+
     for_each_set_bit ( i, val )
     {
         struct vgic_irq *irq = vgic_get_irq(vcpu->domain, vcpu, intid + i);
@@ -231,6 +238,13 @@ void vgic_mmio_write_cpending(struct vcpu *vcpu,
     uint32_t intid = VGIC_ADDR_TO_INTID(addr, 1);
     unsigned long flags;
     irq_desc_t *desc;
+
+    /*
+     * In GICv2, writes to SGI bits in GICD_ICPENDR0 are ignored (Arm IHI
+     * 0048B.b, 4.3.8).
+     */
+    if ( !intid && vcpu->domain->arch.vgic.version == GIC_V2 )
+        val &= ~GENMASK(VGIC_NR_SGIS - 1, 0);
 
     for_each_set_bit ( i, val )
     {
