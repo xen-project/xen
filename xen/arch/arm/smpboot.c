@@ -70,11 +70,6 @@ static bool cpu_is_dead;
 
 /* ID of the PCPU we're running on */
 DEFINE_PER_CPU(unsigned int, cpu_id);
-/*
- * Although multithread is part of the Arm spec, there are not many
- * processors supporting multithread and current Xen on Arm assumes there
- * is no multithread.
- */
 /* representing HT siblings of each logical CPU */
 DEFINE_PER_CPU_READ_MOSTLY(cpumask_var_t, cpu_sibling_mask);
 /* representing HT and core siblings of each logical CPU */
@@ -103,17 +98,30 @@ static void set_cpu_sibling_map(unsigned int cpu)
     BUG_ON(!per_cpu(cpu_sibling_mask, cpu));
     BUG_ON(!per_cpu(cpu_core_mask, cpu));
 
-    /*
-     * Currently we assume there is no multithread and NUMA, so
-     * a CPU is a sibling with itself, and the all online CPUs
-     * are supposed to belong to the same socket (NUMA node).
-     */
-    cpumask_set_cpu(cpu, per_cpu(cpu_sibling_mask, cpu));
-    cpumask_copy(per_cpu(cpu_core_mask, cpu), &cpu_online_map);
-    cpumask_set_cpu(cpu, per_cpu(cpu_core_mask, cpu));
+    if ( IS_ENABLED(CONFIG_GENERIC_CPU_TOPOLOGY) && cpu_topology )
+    {
+        cpumask_and(per_cpu(cpu_sibling_mask, cpu), &cpu_online_map,
+                    cpu_topology[cpu].thread_sibling);
 
-    for_each_online_cpu(sibling)
-        cpumask_set_cpu(cpu, per_cpu(cpu_core_mask, sibling));
+        for_each_cpu(sibling, per_cpu(cpu_sibling_mask, cpu))
+            cpumask_set_cpu(cpu, per_cpu(cpu_sibling_mask, sibling));
+
+        cpumask_and(per_cpu(cpu_core_mask, cpu), &cpu_online_map,
+                    cpu_topology[cpu].core_sibling);
+
+        for_each_cpu(sibling, per_cpu(cpu_core_mask, cpu))
+            cpumask_set_cpu(cpu, per_cpu(cpu_core_mask, sibling));
+    }
+    else
+    {
+        cpumask_copy(per_cpu(cpu_core_mask, cpu), &cpu_online_map);
+
+        for_each_online_cpu(sibling)
+            cpumask_set_cpu(cpu, per_cpu(cpu_core_mask, sibling));
+    }
+
+    cpumask_set_cpu(cpu, per_cpu(cpu_sibling_mask, cpu));
+    cpumask_set_cpu(cpu, per_cpu(cpu_core_mask, cpu));
 }
 
 static void remove_siblinginfo(unsigned int cpu)
@@ -122,6 +130,9 @@ static void remove_siblinginfo(unsigned int cpu)
 
     for_each_cpu(sibling, per_cpu(cpu_core_mask, cpu))
         cpumask_clear_cpu(cpu, per_cpu(cpu_core_mask, sibling));
+
+    for_each_cpu(sibling, per_cpu(cpu_sibling_mask, cpu))
+        cpumask_clear_cpu(cpu, per_cpu(cpu_sibling_mask, sibling));
 
     cpumask_clear(per_cpu(cpu_sibling_mask, cpu));
     cpumask_clear(per_cpu(cpu_core_mask, cpu));
