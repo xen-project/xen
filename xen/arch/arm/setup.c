@@ -10,6 +10,7 @@
 
 #include <xen/bootinfo.h>
 #include <xen/compile.h>
+#include <xen/cpu-topology.h>
 #include <xen/device_tree.h>
 #include <xen/dom0less-build.h>
 #include <xen/domain_page.h>
@@ -374,6 +375,8 @@ void asmlinkage __init noreturn start_xen(unsigned long fdt_paddr)
     smp_init_cpus();
     nr_cpu_ids = smp_get_max_cpus();
     printk(XENLOG_INFO "SMP: Allowing %u CPUs\n", nr_cpu_ids);
+
+    init_cpu_topology();
 
     /*
      * Some errata relies on SMCCC version which is detected by psci_init()
