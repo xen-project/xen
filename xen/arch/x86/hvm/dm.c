@@ -54,7 +54,7 @@ static int track_dirty_vram(struct domain *d, xen_pfn_t first_pfn,
     if ( d->is_dying )
         return -ESRCH;
 
-    if ( !d->max_vcpus || !d->vcpu[0] )
+    if ( !domain_vcpu(d, 0) )
         return -EINVAL;
 
     if ( DIV_ROUND_UP(nr_frames, BITS_PER_BYTE) > buf->size )
@@ -302,9 +302,9 @@ static int set_mem_type(struct domain *d,
 static int inject_event(struct domain *d,
                         const struct xen_dm_op_inject_event *data)
 {
-    struct vcpu *v;
+    struct vcpu *v = domain_vcpu(d, data->vcpuid);
 
-    if ( data->vcpuid >= d->max_vcpus || !(v = d->vcpu[data->vcpuid]) )
+    if ( !v )
         return -EINVAL;
 
     if ( cmpxchg(&v->arch.hvm.inject_event.vector,
