@@ -23,9 +23,10 @@ typedef uint8_t nodeid_t;
 
 #define vcpu_to_node(v) (cpu_to_node((v)->processor))
 
-#define domain_to_node(d) \
-  (((d)->vcpu != NULL && (d)->vcpu[0] != NULL) \
-   ? vcpu_to_node((d)->vcpu[0]) : NUMA_NO_NODE)
+#define domain_to_node(d) ({                 \
+  const struct vcpu *v_ = domain_vcpu(d, 0); \
+  v_ ? vcpu_to_node(v_) : NUMA_NO_NODE;      \
+})
 
 /* The following content can be used when NUMA feature is enabled */
 #ifdef CONFIG_NUMA
