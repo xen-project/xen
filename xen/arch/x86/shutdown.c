@@ -4,29 +4,25 @@
  * x86-specific shutdown handling.
  */
 
+#include <xen/acpi.h>
+#include <xen/console.h>
+#include <xen/delay.h>
+#include <xen/dmi.h>
+#include <xen/efi.h>
 #include <xen/init.h>
 #include <xen/lib.h>
 #include <xen/param.h>
-#include <xen/sched.h>
-#include <xen/smp.h>
-#include <xen/delay.h>
-#include <xen/dmi.h>
-#include <xen/irq.h>
-#include <xen/watchdog.h>
-#include <xen/console.h>
 #include <xen/shutdown.h>
-#include <xen/acpi.h>
-#include <xen/efi.h>
-#include <asm/msr.h>
-#include <asm/regs.h>
-#include <asm/mc146818rtc.h>
-#include <asm/system.h>
-#include <asm/io.h>
-#include <asm/processor.h>
-#include <asm/mpspec.h>
-#include <asm/tboot.h>
+#include <xen/smp.h>
+#include <xen/watchdog.h>
+
 #include <asm/apic.h>
 #include <asm/guest.h>
+#include <asm/io.h>
+#include <asm/mpspec.h>
+#include <asm/msr.h>
+#include <asm/system.h>
+#include <asm/tboot.h>
 
 enum reboot_type {
         BOOT_INVALID,
