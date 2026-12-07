@@ -644,6 +644,14 @@ static int arm_smmu_cmdq_issue_sync(struct arm_smmu_device *smmu)
 }
 
 /* Stream table manipulation functions */
+static void arm_smmu_clean_dcache(struct arm_smmu_device *smmu,
+				  const void *ptr, size_t size)
+{
+	/* Xen's dmam_alloc_coherent() returns cacheable memory. */
+	if (!(smmu->features & ARM_SMMU_FEAT_COHERENCY))
+		(void)clean_dcache_va_range(ptr, size);
+}
+
 static void
 arm_smmu_write_strtab_l1_desc(__le64 *dst, struct arm_smmu_strtab_l1_desc *desc)
 {
@@ -657,7 +665,7 @@ arm_smmu_write_strtab_l1_desc(__le64 *dst, struct arm_smmu_strtab_l1_desc *desc)
 }
 
 static void arm_smmu_sync_ste_for_sid(struct arm_smmu_device *smmu, u32 sid,
-				      bool leaf)
+				      bool leaf, const void *dst, size_t size)
 {
 	struct arm_smmu_cmdq_ent cmd = {
 		.opcode	= CMDQ_OP_CFGI_STE,
@@ -667,6 +675,7 @@ static void arm_smmu_sync_ste_for_sid(struct arm_smmu_device *smmu, u32 sid,
 		},
 	};
 
+	arm_smmu_clean_dcache(smmu, dst, size);
 	arm_smmu_cmdq_issue_cmd(smmu, &cmd);
 	arm_smmu_cmdq_issue_sync(smmu);
 }
@@ -744,7 +753,8 @@ static void arm_smmu_write_strtab_ent(struct arm_smmu_master *master, u32 sid,
 		 * the STE regardless of whether the old value was live.
 		 */
 		if (smmu)
-			arm_smmu_sync_ste_for_sid(smmu, sid, true);
+			arm_smmu_sync_ste_for_sid(smmu, sid, true, dst,
+						  STRTAB_STE_DWORDS << 3);
 		return;
 	}
 
@@ -770,9 +780,10 @@ static void arm_smmu_write_strtab_ent(struct arm_smmu_master *master, u32 sid,
 		dst[1] |= cpu_to_le64(FIELD_PREP(STRTAB_STE_1_EATS,
 						 STRTAB_STE_1_EATS_TRANS));
 
-	arm_smmu_sync_ste_for_sid(smmu, sid, true);
+	arm_smmu_sync_ste_for_sid(smmu, sid, true, dst,
+				  STRTAB_STE_DWORDS << 3);
 	write_atomic(&dst[0], cpu_to_le64(val));
-	arm_smmu_sync_ste_for_sid(smmu, sid, true);
+	arm_smmu_sync_ste_for_sid(smmu, sid, true, dst, sizeof(*dst));
 
 	/* It's likely that we'll want to use the new STE soon */
 	if (!(smmu->options & ARM_SMMU_OPT_SKIP_PREFETCH))
@@ -813,9 +824,12 @@ static int arm_smmu_init_l2_strtab(struct arm_smmu_device *smmu, u32 sid)
 	}
 
 	arm_smmu_init_bypass_stes(desc->l2ptr, 1 << STRTAB_SPLIT);
+	/* Clean the L2 table before writing the L1 pointer. */
+	arm_smmu_clean_dcache(smmu, desc->l2ptr, size);
 	arm_smmu_write_strtab_l1_desc(strtab, desc);
 	/* IHI 0070 D.a, section 5.1: L1STD changes need non-leaf CFGI_STE. */
-	arm_smmu_sync_ste_for_sid(smmu, sid, false);
+	arm_smmu_sync_ste_for_sid(smmu, sid, false, strtab,
+				  STRTAB_L1_DESC_DWORDS << 3);
 	return 0;
 }
 
@@ -1789,6 +1803,7 @@ static int arm_smmu_init_strtab_2lvl(struct arm_smmu_device *smmu)
 	void *strtab;
 	u64 reg;
 	u32 size, l1size;
+	int ret;
 	struct arm_smmu_strtab_cfg *cfg = &smmu->strtab_cfg;
 
 	/* Calculate the L1 size, capped to the SIDSIZE. */
@@ -1819,7 +1834,11 @@ static int arm_smmu_init_strtab_2lvl(struct arm_smmu_device *smmu)
 	reg |= FIELD_PREP(STRTAB_BASE_CFG_SPLIT, STRTAB_SPLIT);
 	cfg->strtab_base_cfg = reg;
 
-	return arm_smmu_init_l1_strtab(smmu);
+	ret = arm_smmu_init_l1_strtab(smmu);
+	if (!ret)
+		arm_smmu_clean_dcache(smmu, strtab, l1size);
+
+	return ret;
 }
 
 static int arm_smmu_init_strtab_linear(struct arm_smmu_device *smmu)
@@ -1847,6 +1866,7 @@ static int arm_smmu_init_strtab_linear(struct arm_smmu_device *smmu)
 	cfg->strtab_base_cfg = reg;
 
 	arm_smmu_init_bypass_stes(strtab, cfg->num_l1_ents);
+	arm_smmu_clean_dcache(smmu, strtab, size);
 	return 0;
 }
 
