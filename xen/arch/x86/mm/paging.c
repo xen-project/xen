@@ -668,7 +668,7 @@ int paging_domctl(struct domain *d, struct xen_domctl_shadow_op *sc,
         return -EINVAL;
     }
 
-    if ( unlikely(d->vcpu == NULL) || unlikely(d->vcpu[0] == NULL) )
+    if ( unlikely(!domain_vcpu(d, 0)) )
     {
         gdprintk(XENLOG_DEBUG, "Paging op on a domain (%u) with no vcpus\n",
                  d->domain_id);
