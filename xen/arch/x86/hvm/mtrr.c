@@ -689,7 +689,7 @@ int hvm_set_mem_pinned_cacheattr(struct domain *d, uint64_t gfn_start,
  finish:
     if ( flush )
         memory_type_changed(d);
-    else if ( d->vcpu && d->vcpu[0] )
+    else if ( domain_vcpu(d, 0) )
         p2m_memory_type_changed(d);
 
     return rc;
@@ -735,13 +735,12 @@ static int cf_check hvm_save_mtrr_msr(struct vcpu *v, hvm_domain_context_t *h)
 
 static int cf_check hvm_load_mtrr_msr(struct domain *d, hvm_domain_context_t *h)
 {
-    unsigned int vcpuid, i;
-    struct vcpu *v;
+    unsigned int vcpuid = hvm_load_instance(h), i;
+    struct vcpu *v = domain_vcpu(d, vcpuid);
     struct mtrr_state *m;
     struct hvm_hw_mtrr hw_mtrr;
 
-    vcpuid = hvm_load_instance(h);
-    if ( vcpuid >= d->max_vcpus || (v = d->vcpu[vcpuid]) == NULL )
+    if ( !v )
     {
         dprintk(XENLOG_G_ERR, "HVM restore: dom%d has no vcpu%u\n",
                 d->domain_id, vcpuid);
@@ -788,8 +787,8 @@ HVM_REGISTER_SAVE_RESTORE(MTRR, hvm_save_mtrr_msr, NULL, hvm_load_mtrr_msr, 1,
 
 void memory_type_changed(struct domain *d)
 {
-    if ( cache_flush_permitted(d) &&
-         d->vcpu && d->vcpu[0] && p2m_memory_type_changed(d) &&
+    if ( cache_flush_permitted(d) && domain_vcpu(d, 0) &&
+         p2m_memory_type_changed(d) &&
          /*
           * Do the p2m type-change, but skip the cache flush if the domain is
           * not yet running.  The check for creation_finished must strictly be
