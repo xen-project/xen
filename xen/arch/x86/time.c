@@ -3076,12 +3076,16 @@ int tsc_set_info(struct domain *d,
     d->arch.incarnation = incarnation + 1;
     if ( is_hvm_domain(d) )
     {
+        struct vcpu *v;
+
         if ( hvm_tsc_scaling_supported && !d->arch.vtsc )
             d->arch.hvm.tsc_scaling_ratio =
                 hvm_get_tsc_scaling_ratio(d->arch.tsc_khz);
 
         hvm_set_rdtsc_exiting(d, d->arch.vtsc);
-        if ( d->vcpu && d->vcpu[0] && incarnation == 0 )
+
+        v = domain_vcpu(d, 0);
+        if ( v && !incarnation )
         {
             /*
              * set_tsc_offset() is called from hvm_vcpu_initialise() before
@@ -3092,8 +3096,7 @@ int tsc_set_info(struct domain *d,
              * will sync their TSC to BSP's sync_tsc.
              */
             d->arch.hvm.sync_tsc = rdtsc();
-            hvm_set_tsc_offset(d->vcpu[0],
-                               d->vcpu[0]->arch.hvm.cache_tsc_offset);
+            hvm_set_tsc_offset(v, v->arch.hvm.cache_tsc_offset);
         }
     }
 
