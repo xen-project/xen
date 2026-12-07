@@ -606,12 +606,10 @@ long do_domctl(XEN_GUEST_HANDLE_PARAM(xen_domctl_t) u_domctl)
     case XEN_DOMCTL_setvcpucontext:
     {
         vcpu_guest_context_u c = { .nat = NULL };
-        unsigned int vcpu = op->u.vcpucontext.vcpu;
-        struct vcpu *v;
+        struct vcpu *v = domain_vcpu(d, op->u.vcpucontext.vcpu);
 
         ret = -EINVAL;
-        if ( (d == current->domain) || /* no domain_pause() */
-             (vcpu >= d->max_vcpus) || ((v = d->vcpu[vcpu]) == NULL) )
+        if ( !v || d == current->domain ) /* no domain_pause() */
             break;
 
         if ( guest_handle_is_null(op->u.vcpucontext.ctxt) )
@@ -792,12 +790,10 @@ long do_domctl(XEN_GUEST_HANDLE_PARAM(xen_domctl_t) u_domctl)
     case XEN_DOMCTL_getvcpucontext:
     {
         vcpu_guest_context_u c = { .nat = NULL };
-        struct vcpu         *v;
+        struct vcpu *v = domain_vcpu(d, op->u.vcpucontext.vcpu);
 
         ret = -EINVAL;
-        if ( op->u.vcpucontext.vcpu >= d->max_vcpus ||
-             (v = d->vcpu[op->u.vcpucontext.vcpu]) == NULL ||
-             v == current ) /* no vcpu_pause() */
+        if ( !v || v == current ) /* no vcpu_pause() */
             goto getvcpucontext_out;
 
         ret = -ENODATA;
