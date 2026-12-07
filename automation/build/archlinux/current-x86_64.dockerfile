@@ -18,7 +18,7 @@ RUN <<EOF
         # libxenguest dombuilder
         lzo
         # libacpi
-        iasl
+        acpica
         # Python bindings
         python-setuptools
         # Golang bindings
