@@ -447,7 +447,7 @@ FUNC_LOCAL(init_uart)
 #ifdef CONFIG_EARLY_UART_INIT
         early_uart_init x23, 0
 #endif
-        PRINT("- UART enabled -\r\n")
+        PRINT_ID("- UART enabled -\r\n")
         ret
 END(init_uart)
 
