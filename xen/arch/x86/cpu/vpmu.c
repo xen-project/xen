@@ -564,15 +564,14 @@ void vpmu_destroy(struct vcpu *v)
 
 static int pvpmu_init(struct domain *d, xen_pmu_params_t *params)
 {
-    struct vcpu *v;
+    struct vcpu *v = domain_vcpu(d, params->vcpu);
     struct vpmu_struct *vpmu;
     struct page_info *page;
     uint64_t gfn = params->val;
 
-    if ( (params->vcpu >= d->max_vcpus) || (d->vcpu[params->vcpu] == NULL) )
+    if ( !v )
         return -EINVAL;
 
-    v = d->vcpu[params->vcpu];
     vpmu = vcpu_vpmu(v);
 
     if ( !vpmu_available(v) )
@@ -615,12 +614,11 @@ static int pvpmu_init(struct domain *d, xen_pmu_params_t *params)
 
 static void pvpmu_finish(struct domain *d, xen_pmu_params_t *params)
 {
-    struct vcpu *v;
+    struct vcpu *v = domain_vcpu(d, params->vcpu);
 
-    if ( (params->vcpu >= d->max_vcpus) || (d->vcpu[params->vcpu] == NULL) )
+    if ( !v )
         return;
 
-    v = d->vcpu[params->vcpu];
     if ( v != current )
         vcpu_pause(v);
 
