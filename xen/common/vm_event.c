@@ -622,7 +622,7 @@ int vm_event_domctl(struct domain *d, struct xen_domctl_vm_event_op *vec)
         return 0;
     }
 
-    if ( unlikely(d->vcpu == NULL) || unlikely(d->vcpu[0] == NULL) )
+    if ( unlikely(!domain_vcpu(d, 0)) )
     {
         gdprintk(XENLOG_INFO,
                  "Memory event op on a domain (%u) with no vcpus\n",
