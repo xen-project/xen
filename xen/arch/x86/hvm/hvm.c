@@ -804,14 +804,13 @@ static int cf_check hvm_save_tsc_adjust(struct vcpu *v, hvm_domain_context_t *h)
 
 static int cf_check hvm_load_tsc_adjust(struct domain *d, hvm_domain_context_t *h)
 {
-    unsigned int vcpuid = hvm_load_instance(h);
-    struct vcpu *v;
+    struct vcpu *v = hvm_load_vcpu_instance(d, h);
     struct hvm_tsc_adjust ctxt;
 
-    if ( vcpuid >= d->max_vcpus || (v = d->vcpu[vcpuid]) == NULL )
+    if ( !v )
     {
         dprintk(XENLOG_G_ERR, "HVM restore: dom%d has no vcpu%u\n",
-                d->domain_id, vcpuid);
+                d->domain_id, hvm_load_instance(h));
         return -EINVAL;
     }
 
@@ -1018,18 +1017,16 @@ unsigned long hvm_cr4_guest_valid_bits(const struct domain *d)
 static int cf_check hvm_load_cpu_ctxt(struct domain *d, hvm_domain_context_t *h)
 {
     const struct cpu_policy *p = d->arch.cpu_policy;
-    unsigned int vcpuid = hvm_load_instance(h);
-    struct vcpu *v;
+    struct vcpu *v = hvm_load_vcpu_instance(d, h);
     struct hvm_hw_cpu ctxt;
     struct segment_register seg;
     const char *errstr;
     unsigned long valid;
 
-    /* Which vcpu is this? */
-    if ( vcpuid >= d->max_vcpus || (v = d->vcpu[vcpuid]) == NULL )
+    if ( !v )
     {
         dprintk(XENLOG_G_ERR, "HVM restore: dom%u has no vcpu%u\n",
-                d->domain_id, vcpuid);
+                d->domain_id, hvm_load_instance(h));
         return -EINVAL;
     }
 
@@ -1267,19 +1264,17 @@ CHECK_FIELD_(struct, xsave_hdr, reserved);
 static int cf_check hvm_load_cpu_xsave_states(
     struct domain *d, hvm_domain_context_t *h)
 {
-    unsigned int vcpuid, size;
+    unsigned int size;
     int err;
-    struct vcpu *v;
+    struct vcpu *v = hvm_load_vcpu_instance(d, h);
     struct hvm_hw_cpu_xsave *ctxt;
     const struct hvm_save_descriptor *desc;
     unsigned int i, desc_start, desc_length;
 
-    /* Which vcpu is this? */
-    vcpuid = hvm_load_instance(h);
-    if ( vcpuid >= d->max_vcpus || (v = d->vcpu[vcpuid]) == NULL )
+    if ( !v )
     {
         dprintk(XENLOG_G_ERR, "HVM restore: dom%d has no vcpu%u\n",
-                d->domain_id, vcpuid);
+                d->domain_id, hvm_load_instance(h));
         return -EINVAL;
     }
 
@@ -1298,14 +1293,14 @@ static int cf_check hvm_load_cpu_xsave_states(
     {
         printk(XENLOG_G_WARNING
                "HVM%d.%d restore: not enough data left to read xsave descriptor\n",
-               d->domain_id, vcpuid);
+               d->domain_id, v->vcpu_id);
         return -ENODATA;
     }
     if ( desc->length + sizeof (*desc) > h->size - h->cur)
     {
         printk(XENLOG_G_WARNING
                "HVM%d.%d restore: not enough data left to read %u xsave bytes\n",
-               d->domain_id, vcpuid, desc->length);
+               d->domain_id, v->vcpu_id, desc->length);
         return -ENODATA;
     }
     if ( desc->length < offsetof(struct hvm_hw_cpu_xsave, save_area) +
@@ -1313,7 +1308,7 @@ static int cf_check hvm_load_cpu_xsave_states(
     {
         printk(XENLOG_G_WARNING
                "HVM%d.%d restore mismatch: xsave length %u < %zu\n",
-               d->domain_id, vcpuid, desc->length,
+               d->domain_id, v->vcpu_id, desc->length,
                offsetof(struct hvm_hw_cpu_xsave,
                         save_area) + XSTATE_AREA_MIN_SIZE);
         return -EINVAL;
@@ -1331,7 +1326,7 @@ static int cf_check hvm_load_cpu_xsave_states(
         printk(XENLOG_G_WARNING
                "HVM%d.%d restore: inconsistent xsave state (feat=%#"PRIx64
                " accum=%#"PRIx64" xcr0=%#"PRIx64" bv=%#"PRIx64" err=%d)\n",
-               d->domain_id, vcpuid, ctxt->xfeature_mask, ctxt->xcr0_accum,
+               d->domain_id, v->vcpu_id, ctxt->xfeature_mask, ctxt->xcr0_accum,
                ctxt->xcr0, ctxt->save_area.xsave_hdr.xstate_bv, err);
         return err;
     }
@@ -1350,13 +1345,13 @@ static int cf_check hvm_load_cpu_xsave_states(
             {
                 printk(XENLOG_G_WARNING
                        "HVM%d.%u restore mismatch: xsave length %#x > %#x (non-zero data at %#x)\n",
-                       d->domain_id, vcpuid, desc->length, size, i);
+                       d->domain_id, v->vcpu_id, desc->length, size, i);
                 return -EOPNOTSUPP;
             }
         }
         printk(XENLOG_G_WARNING
                "HVM%d.%u restore mismatch: xsave length %#x > %#x\n",
-               d->domain_id, vcpuid, desc->length, size);
+               d->domain_id, v->vcpu_id, desc->length, size);
         /* Rewind desc_length to ignore the extraneous zeros. */
         desc_length = size;
     }
@@ -1365,14 +1360,14 @@ static int cf_check hvm_load_cpu_xsave_states(
     {
         printk(XENLOG_G_WARNING
                "HVM%d.%u restore: compressed xsave state not supported\n",
-               d->domain_id, vcpuid);
+               d->domain_id, v->vcpu_id);
         return -EOPNOTSUPP;
     }
     else if ( desc_length != size )
     {
         printk(XENLOG_G_WARNING
                "HVM%d.%u restore mismatch: xsave length %#x != %#x\n",
-               d->domain_id, vcpuid, desc_length, size);
+               d->domain_id, v->vcpu_id, desc_length, size);
         return -EINVAL;
     }
     /* Checking finished */
@@ -1480,15 +1475,15 @@ static int cf_check hvm_save_cpu_msrs(struct vcpu *v, hvm_domain_context_t *h)
 
 static int cf_check hvm_load_cpu_msrs(struct domain *d, hvm_domain_context_t *h)
 {
-    unsigned int i, vcpuid = hvm_load_instance(h);
-    struct vcpu *v;
+    unsigned int i;
+    struct vcpu *v = hvm_load_vcpu_instance(d, h);
     const struct hvm_save_descriptor *desc;
     struct hvm_msr *ctxt;
 
-    if ( vcpuid >= d->max_vcpus || (v = d->vcpu[vcpuid]) == NULL )
+    if ( !v )
     {
         dprintk(XENLOG_G_ERR, "HVM restore: dom%d has no vcpu%u\n",
-                d->domain_id, vcpuid);
+                d->domain_id, hvm_load_instance(h));
         return -EINVAL;
     }
 
@@ -1498,21 +1493,21 @@ static int cf_check hvm_load_cpu_msrs(struct domain *d, hvm_domain_context_t *h)
     {
         printk(XENLOG_G_WARNING
                "HVM%d.%d restore: not enough data left to read MSR descriptor\n",
-               d->domain_id, vcpuid);
+               d->domain_id, v->vcpu_id);
         return -ENODATA;
     }
     if ( desc->length + sizeof (*desc) > h->size - h->cur)
     {
         printk(XENLOG_G_WARNING
                "HVM%d.%d restore: not enough data left to read %u MSR bytes\n",
-               d->domain_id, vcpuid, desc->length);
+               d->domain_id, v->vcpu_id, desc->length);
         return -ENODATA;
     }
     if ( desc->length < HVM_CPU_MSR_SIZE(1) )
     {
         printk(XENLOG_G_WARNING
                "HVM%d.%d restore mismatch: MSR length %u < %zu\n",
-               d->domain_id, vcpuid, desc->length, HVM_CPU_MSR_SIZE(1));
+               d->domain_id, v->vcpu_id, desc->length, HVM_CPU_MSR_SIZE(1));
         return -EINVAL;
     }
 
@@ -1524,7 +1519,7 @@ static int cf_check hvm_load_cpu_msrs(struct domain *d, hvm_domain_context_t *h)
     {
         printk(XENLOG_G_WARNING
                "HVM%d.%d restore mismatch: MSR length %u != %zu\n",
-               d->domain_id, vcpuid, desc->length,
+               d->domain_id, v->vcpu_id, desc->length,
                HVM_CPU_MSR_SIZE(ctxt->count));
         return -EOPNOTSUPP;
     }

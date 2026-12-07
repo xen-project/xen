@@ -1577,16 +1577,17 @@ static void lapic_load_fixup(struct vlapic *vlapic)
 }
 
 
-static int lapic_check_common(const struct domain *d, unsigned int vcpuid)
+static int lapic_check_common(const struct domain *d,
+                              const hvm_domain_context_t *h)
 {
     if ( !has_vlapic(d) )
         return -ENODEV;
 
     /* Which vlapic to load? */
-    if ( !domain_vcpu(d, vcpuid) )
+    if ( !hvm_load_vcpu_instance(d, h) )
     {
         dprintk(XENLOG_G_ERR, "HVM restore: dom%d has no vCPU %u\n",
-                d->domain_id, vcpuid);
+                d->domain_id, hvm_load_instance(h));
         return -EINVAL;
     }
 
@@ -1596,9 +1597,8 @@ static int lapic_check_common(const struct domain *d, unsigned int vcpuid)
 static int cf_check lapic_check_hidden(const struct domain *d,
                                        hvm_domain_context_t *h)
 {
-    unsigned int vcpuid = hvm_load_instance(h);
     struct hvm_hw_lapic s;
-    int rc = lapic_check_common(d, vcpuid);
+    int rc = lapic_check_common(d, h);
 
     if ( rc )
         return rc;
@@ -1638,10 +1638,9 @@ static int cf_check lapic_load_hidden(struct domain *d, hvm_domain_context_t *h)
 static int cf_check lapic_check_regs(const struct domain *d,
                                      hvm_domain_context_t *h)
 {
-    unsigned int vcpuid = hvm_load_instance(h);
     int rc;
 
-    if ( (rc = lapic_check_common(d, vcpuid)) )
+    if ( (rc = lapic_check_common(d, h)) )
         return rc;
 
     if ( !hvm_get_entry(LAPIC_REGS, h) )

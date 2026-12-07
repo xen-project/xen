@@ -6,8 +6,8 @@
 #ifndef __XEN_HVM_SAVE_H__
 #define __XEN_HVM_SAVE_H__
 
-#include <xen/types.h>
 #include <xen/init.h>
+#include <xen/sched.h>
 #include <public/xen.h>
 #include <public/hvm/save.h>
 
@@ -95,6 +95,13 @@ static inline unsigned int hvm_load_instance(const struct hvm_domain_context *h)
     const struct hvm_save_descriptor *d = (const void *)&h->data[h->cur];
 
     return d->instance;
+}
+
+/* Unmarshalling: Wrapper around the above for per-vCPU instances. */
+static inline struct vcpu *hvm_load_vcpu_instance(
+    const struct domain *d, const struct hvm_domain_context *h)
+{
+    return domain_vcpu(d, hvm_load_instance(h));
 }
 
 /* Handler types for different types of save-file entry. 

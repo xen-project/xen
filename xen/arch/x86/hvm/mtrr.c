@@ -735,15 +735,15 @@ static int cf_check hvm_save_mtrr_msr(struct vcpu *v, hvm_domain_context_t *h)
 
 static int cf_check hvm_load_mtrr_msr(struct domain *d, hvm_domain_context_t *h)
 {
-    unsigned int vcpuid = hvm_load_instance(h), i;
-    struct vcpu *v = domain_vcpu(d, vcpuid);
+    unsigned int i;
+    struct vcpu *v = hvm_load_vcpu_instance(d, h);
     struct mtrr_state *m;
     struct hvm_hw_mtrr hw_mtrr;
 
     if ( !v )
     {
         dprintk(XENLOG_G_ERR, "HVM restore: dom%d has no vcpu%u\n",
-                d->domain_id, vcpuid);
+                d->domain_id, hvm_load_instance(h));
         return -EINVAL;
     }
 

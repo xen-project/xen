@@ -364,15 +364,14 @@ static int cf_check vmce_save_vcpu_ctxt(struct vcpu *v, hvm_domain_context_t *h)
 
 static int cf_check vmce_load_vcpu_ctxt(struct domain *d, hvm_domain_context_t *h)
 {
-    unsigned int vcpuid = hvm_load_instance(h);
-    struct vcpu *v;
+    struct vcpu *v = hvm_load_vcpu_instance(d, h);
     struct hvm_vmce_vcpu ctxt;
     int err;
 
-    if ( vcpuid >= d->max_vcpus || (v = d->vcpu[vcpuid]) == NULL )
+    if ( !v )
     {
         dprintk(XENLOG_G_ERR, "HVM restore: dom%d has no vcpu%u\n",
-                d->domain_id, vcpuid);
+                d->domain_id, hvm_load_instance(h));
         err = -EINVAL;
     }
     else
