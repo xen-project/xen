@@ -2077,6 +2077,16 @@ behavior.**
   In its negative form, allows to suppress certain quirk workarounds, in case
   they cause issues.
 
+### pci-dw-legacy-cfg-atu (arm)
+> `= <boolean>`
+
+> Default: `false`
+
+Use outbound iATU window 1 instead of window 0 for config space accesses by
+Xen on DesignWare PCIe host bridges.  The window must not clash with the
+windows programmed by the hardware domain.  Linux 5.11 and later use window 0
+for config space, older versions use window 1 and need this option.
+
 ### pci-phantom
 > `=[<seg>:]<bus>:<device>,<stride>`
 

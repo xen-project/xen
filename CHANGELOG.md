@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
  - XEN_DOMCTL_DEV_DT's, FLASK_[GS]ETBOOL's, FLASK_CONTEXT_TO_SID's, and
    FLASK_DEVICETREE_LABEL's input string sizes need to include the nul
    terminator.
+ - On Arm:
+   - DesignWare PCIe host bridges use iATU window 0 for config space by
+     default.  Use "pci-dw-legacy-cfg-atu" with hardware domain kernels
+     older than Linux 5.11.
  - On x86:
    - XEN_DOMCTL_ioport_mapping no longer implicitly grants or revokes
      permissions for the port range in question.

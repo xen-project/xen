@@ -8,6 +8,7 @@
  */
 
 #include <xen/delay.h>
+#include <xen/param.h>
 #include <asm/io.h>
 
 #include "pci-designware.h"
@@ -26,6 +27,15 @@
  * @n: the number we're accessing
  */
 #define lower_32_bits(n) ((uint32_t)((n) & 0xffffffffU))
+
+/* Linux >= 5.11 uses outbound window 0 for config space, older ones use 1. */
+static bool __ro_after_init legacy_cfg_atu;
+boolean_param("pci-dw-legacy-cfg-atu", legacy_cfg_atu);
+
+static unsigned int cfg_atu_index(void)
+{
+    return legacy_cfg_atu ? PCIE_ATU_REGION_INDEX1 : PCIE_ATU_REGION_INDEX0;
+}
 
 static int dw_pcie_read(void __iomem *addr, unsigned int len, uint32_t *val)
 {
@@ -282,7 +292,7 @@ void __iomem *dw_pcie_child_map_bus(struct pci_host_bridge *bridge,
              PCIE_ATU_FUNC(PCI_FUNC(sbdf.devfn));
 
     /* FIXME: Parent is the root bus, so use PCIE_ATU_TYPE_CFG0. */
-    ret = dw_pcie_prog_outbound_atu(bridge, PCIE_ATU_REGION_INDEX1,
+    ret = dw_pcie_prog_outbound_atu(bridge, cfg_atu_index(),
                                     PCIE_ATU_TYPE_CFG0,
                                     bridge->child_cfg->phys_addr, busdev,
                                     bridge->child_cfg->size);
@@ -313,7 +323,7 @@ int dw_pcie_child_config_read(struct pci_host_bridge *bridge, pci_sbdf_t sbdf,
 
     ret = pci_generic_config_read(bridge, sbdf, reg, len, value);
     if ( !ret && (priv->num_viewport <= 2) )
-        ret = dw_pcie_prog_outbound_atu(bridge, PCIE_ATU_REGION_INDEX1,
+        ret = dw_pcie_prog_outbound_atu(bridge, cfg_atu_index(),
                                         PCIE_ATU_TYPE_IO,
                                         bridge->child_cfg->phys_addr, 0,
                                         bridge->child_cfg->size);
@@ -329,7 +339,7 @@ int dw_pcie_child_config_write(struct pci_host_bridge *bridge, pci_sbdf_t sbdf,
 
     ret = pci_generic_config_write(bridge, sbdf, reg, len, value);
     if ( !ret && (priv->num_viewport <= 2) )
-        ret = dw_pcie_prog_outbound_atu(bridge, PCIE_ATU_REGION_INDEX1,
+        ret = dw_pcie_prog_outbound_atu(bridge, cfg_atu_index(),
                                         PCIE_ATU_TYPE_IO,
                                         bridge->child_cfg->phys_addr, 0,
                                         bridge->child_cfg->size);
