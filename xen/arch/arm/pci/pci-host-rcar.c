@@ -11,6 +11,7 @@
 #include <asm/device.h>
 #include <asm/io.h>
 #include <asm/pci.h>
+#include <asm/suspend.h>
 
 #include "pci-designware.h"
 #include "pci-host-rcar.h"
@@ -231,6 +232,9 @@ static int __init pci_host_rcar_probe(struct dt_device_node *dev,
     }
     printk("APP at [mem 0x%" PRIpaddr "-0x%" PRIpaddr "]\n", app_phys_addr,
            app_phys_addr + app_size - 1);
+
+    host_system_suspend_disable(
+        "R-Car Gen4 PCIe OSID state is not restored");
 
 skip_app:
     dw_pcie_set_priv(bridge, priv);

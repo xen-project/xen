@@ -149,6 +149,9 @@ config HAS_FAST_MULTIPLY
 config HAS_GENERIC_CPU_TOPOLOGY
 	bool
 
+config HAS_HWDOM_SYSTEM_SUSPEND
+	bool
+
 config HAS_IOPORTS
 	bool
 
