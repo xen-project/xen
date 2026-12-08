@@ -40,6 +40,7 @@
 #include <xen/delay.h>
 #include <xen/err.h>
 #include <xen/iommu.h>
+#include <xen/iommu-fwspec.h>
 #include <xen/irq.h>
 #include <xen/lib.h>
 #include <xen/list.h>
@@ -50,7 +51,6 @@
 #include <asm/atomic.h>
 #include <asm/device.h>
 #include <asm/io.h>
-#include <asm/iommu_fwspec.h>
 #include "../arch/arm/pci/pci-host-rcar.h"
 
 #define dev_name(dev) dt_node_full_name(dev_to_dt(dev))

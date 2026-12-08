@@ -41,6 +41,7 @@
 #include <xen/delay.h>
 #include <xen/errno.h>
 #include <xen/err.h>
+#include <xen/iommu-fwspec.h>
 #include <xen/irq.h>
 #include <xen/lib.h>
 #include <xen/linux-compat.h>
@@ -54,7 +55,6 @@
 #include <asm/atomic.h>
 #include <asm/device.h>
 #include <asm/io.h>
-#include <asm/iommu_fwspec.h>
 #include <asm/platform.h>
 
 /* Xen: The below defines are redefined within the file. Undef it */

@@ -317,6 +317,8 @@ F:	xen/include/xen/libfdt/
 F:	xen/include/xen/bootfdt.h
 F:	xen/include/xen/device_tree.h
 F:	xen/drivers/passthrough/device_tree.c
+F:	xen/drivers/passthrough/iommu-fwspec.c
+F:	xen/include/xen/iommu-fwspec.h
 
 ECLAIR
 R:	Nicola Vetrini <nicola.vetrini@bugseng.com>
@@ -401,6 +403,7 @@ X:	xen/drivers/passthrough/amd/
 X:	xen/drivers/passthrough/arm/
 X:	xen/drivers/passthrough/vtd/
 X:	xen/drivers/passthrough/device_tree.c
+X:	xen/drivers/passthrough/iommu-fwspec.c
 F:	xen/include/xen/iommu.h
 
 KCONFIG
