@@ -97,7 +97,8 @@
 #define OPTEE_KNOWN_SEC_CAPS (OPTEE_SMC_SEC_CAP_HAVE_RESERVED_SHM | \
                               OPTEE_SMC_SEC_CAP_UNREGISTERED_SHM | \
                               OPTEE_SMC_SEC_CAP_DYNAMIC_SHM | \
-                              OPTEE_SMC_SEC_CAP_MEMREF_NULL)
+                              OPTEE_SMC_SEC_CAP_MEMREF_NULL | \
+                              OPTEE_SMC_SEC_CAP_RPMB_PROBE)
 
 enum optee_call_state {
     OPTEE_CALL_NORMAL,
