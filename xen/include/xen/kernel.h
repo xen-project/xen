@@ -42,30 +42,30 @@
 
 /* SAF-0-safe */
 extern char _start[], _end[];
-#define is_kernel(p) ({                         \
-    char *__p = (char *)(unsigned long)(p);     \
-    (__p >= _start) && (__p < _end);            \
+#define is_kernel(p) ({                                          \
+    unsigned long p_ = (unsigned long)(p);                       \
+    (p_ >= (unsigned long)_start) && (p_ < (unsigned long)_end); \
 })
 
 /* SAF-0-safe */
 extern char _stext[], _etext[];
-#define is_kernel_text(p) ({                    \
-    char *__p = (char *)(unsigned long)(p);     \
-    (__p >= _stext) && (__p < _etext);          \
+#define is_kernel_text(p) ({                                       \
+    unsigned long p_ = (unsigned long)(p);                         \
+    (p_ >= (unsigned long)_stext) && (p_ < (unsigned long)_etext); \
 })
 
 /* SAF-0-safe */
 extern const char _srodata[], _erodata[];
-#define is_kernel_rodata(p) ({                  \
-    const char *__p = (const char *)(unsigned long)(p);     \
-    (__p >= _srodata) && (__p < _erodata);      \
+#define is_kernel_rodata(p) ({                                         \
+    unsigned long p_ = (unsigned long)(p);                             \
+    (p_ >= (unsigned long)_srodata) && (p_ < (unsigned long)_erodata); \
 })
 
 /* SAF-0-safe */
 extern char _sinittext[], _einittext[];
-#define is_kernel_inittext(p) ({                \
-    char *__p = (char *)(unsigned long)(p);     \
-    (__p >= _sinittext) && (__p < _einittext);  \
+#define is_kernel_inittext(p) ({                                           \
+    unsigned long p_ = (unsigned long)(p);                                 \
+    (p_ >= (unsigned long)_sinittext) && (p_ < (unsigned long)_einittext); \
 })
 
 extern enum system_state {
