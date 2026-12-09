@@ -139,7 +139,10 @@ static const uint8_t sse_prefix[] = { 0x66, 0xf3, 0xf2 };
 
 #define copy_EVEX(ptr, evex) ({ \
     if ( !mode_64bit() ) \
+    { \
         (evex).reg |= 8; \
+        (evex).RX = 1; \
+    } \
     (ptr)[1 - EVEX_PFX_BYTES] = (evex).raw[0]; \
     (ptr)[2 - EVEX_PFX_BYTES] = (evex).raw[1]; \
     (ptr)[3 - EVEX_PFX_BYTES] = (evex).raw[2]; \
