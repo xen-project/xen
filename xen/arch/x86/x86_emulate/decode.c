@@ -781,7 +781,8 @@ decode_twobyte(struct x86_emulate_state *s,
         /* fall through */
     case 0x10 ... 0x18:
     case 0x28 ... 0x2f:
-    case 0x50 ... 0x77:
+    case 0x50 ... 0x6d:
+    case 0x6f ... 0x77:
     case 0x7a ... 0x7d:
     case 0x7f:
     case 0xc2 ... 0xc3:
@@ -810,6 +811,7 @@ decode_twobyte(struct x86_emulate_state *s,
         ctxt->opcode |= MASK_INSR(s->vex.pfx, X86EMUL_OPC_PFX_MASK);
         break;
 
+    case 0x6e:
     case 0x7e:
         ctxt->opcode |= MASK_INSR(s->vex.pfx, X86EMUL_OPC_PFX_MASK);
         if ( s->vex.pfx == vex_f3 ) /* movq xmm/m64,xmm */
@@ -821,6 +823,8 @@ decode_twobyte(struct x86_emulate_state *s,
             /* Avoid the s->desc clobbering of TwoOp below. */
             return X86EMUL_OKAY;
         }
+        if ( s->op_bytes == 2 )
+            s->op_bytes = 4;
         break;
 
     case X86EMUL_OPC_VEX(0, 0x90):    /* kmov{w,q} */

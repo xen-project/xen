@@ -5378,7 +5378,9 @@ x86_emulate(
         /* Ignore the non-temporal hint for now. */
         generate_exception_if(ea.type != OP_MEM, X86_EXC_UD);
         vcpu_must_have(sse2);
-        dst.val = src.val;
+        if ( op_bytes == 2 )
+            op_bytes = 4;
+        dst.val = *src.reg;
         sfence = true;
         break;
 
