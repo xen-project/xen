@@ -102,8 +102,7 @@ trampoline_protmode_entry:
         or      bootsym_rel(trampoline_efer, 4, %eax)
         wrmsr
 
-        mov     $(X86_CR0_PG | X86_CR0_AM | X86_CR0_WP | X86_CR0_NE |\
-                  X86_CR0_ET | X86_CR0_MP | X86_CR0_PE), %eax
+        mov     $XEN_CR0, %eax
         mov     %eax,%cr0
 
         /* Now in compatibility mode. Long-jump into 64-bit mode. */

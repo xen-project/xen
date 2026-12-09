@@ -51,6 +51,8 @@
 #define X86_XEC_IDT         (_AC(1,U) << 1)
 #define X86_XEC_TI          (_AC(1,U) << 2)
 
+#define XEN_CR0 (X86_CR0_PE | X86_CR0_MP | X86_CR0_ET | X86_CR0_NE | \
+                 X86_CR0_WP | X86_CR0_AM | X86_CR0_PG)
 #define XEN_MINIMAL_CR4 (X86_CR4_PGE | X86_CR4_PAE)
 
 #define XEN_CR4_PV32_BITS (X86_CR4_SMEP|X86_CR4_SMAP)

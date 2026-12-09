@@ -266,8 +266,7 @@ static void __init noreturn efi_arch_post_exit_boot(void)
     efer |= trampoline_efer;
     wrmsrl(MSR_EFER, efer);
     wrmsrl(MSR_IA32_CR_PAT, XEN_MSR_PAT);
-    write_cr0(X86_CR0_PE | X86_CR0_MP | X86_CR0_ET | X86_CR0_NE | X86_CR0_WP |
-              X86_CR0_AM | X86_CR0_PG);
+    write_cr0(XEN_CR0);
     asm volatile ( "mov    %[cr4], %%cr4\n\t"
                    "mov    %[cr3], %%cr3\n\t"
 #if XEN_MINIMAL_CR4 & X86_CR4_PGE
