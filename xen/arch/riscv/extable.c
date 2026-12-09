@@ -42,6 +42,19 @@ static int cf_check cmp_ex(const void *a, const void *b)
     return (insn_a > insn_b) - (insn_a < insn_b);
 }
 
+/*
+ * cmp_ex_addr - bsearch() comparator finding an extable entry by address
+ * @pc_ptr: pointer to the faulting address
+ * @ex: exception table entry to compare it with
+ */
+static int cf_check cmp_ex_addr(const void *pc_ptr, const void *ex)
+{
+    const unsigned long pc = *(const unsigned long *)pc_ptr;
+    const unsigned long insn = ex_insn(ex);
+
+    return (pc > insn) - (pc < insn);
+}
+
 void init_or_livepatch sort_exception_table(struct exception_table_entry *start,
                                  const struct exception_table_entry *stop)
 {
@@ -64,15 +77,12 @@ bool fixup_exception(struct cpu_user_regs *regs)
     unsigned long pc = regs->sepc;
     const struct virtual_region *region = find_text_region(pc);
     const struct exception_table_entry *ex;
-    struct exception_table_entry key;
 
     if ( !region || !region->ex )
         return false;
 
-    key.insn = pc - (unsigned long)&key.insn;
-
-    ex = bsearch(&key, region->ex, region->ex_end - region->ex, sizeof(key),
-                 cmp_ex);
+    ex = bsearch(&pc, region->ex, region->ex_end - region->ex, sizeof(*ex),
+                 cmp_ex_addr);
 
     if ( !ex )
         return false;
