@@ -167,7 +167,6 @@ The format is defined in `docs/process/sending-patches.pandoc`. In short:
     situation, what is wrong or missing, what the patch does about it.>
 
     Fixes: 0123456789ab ("subject of the commit that introduced the bug")
-    Assisted-by: <agent name>:<model version>
     Signed-off-by: <the human author, added at their request>
 
 - **Subject:** a component prefix as used by recent commits to the same
@@ -182,13 +181,7 @@ The format is defined in `docs/process/sending-patches.pandoc`. In short:
   12-digit id and the full subject, on one line. Find the commit with
   `git log -S` or `git blame`; do not guess it. **`Amends:`** when it
   completes a commit without fixing a bug in it.
-- **`Assisted-by:`** is how Xen records AI involvement. The format is
-  `Assisted-by: AGENT_NAME:MODEL_VERSION`, optionally followed by
-  `# <what the tool was used for>`. It refers to the next tag that names a
-  person, so it goes directly before the author's `Signed-off-by:` when
-  you helped write the patch, and before `Reported-by:` when you helped
-  find the issue. Add it yourself. `Signed-off-by:` is different: it
-  names the human author, and you add it only when they ask you to.
+- **`Signed-off-by:`** names the human author.
 - **Other tags** (`Reported-by:`, `Suggested-by:`, `Reviewed-by:`,
   `Acked-by:`, `Tested-by:`, `Backport:`) are in chronological order and
   never split across lines. Only add a tag that was really given. A
@@ -447,9 +440,7 @@ Write it as plain text for the human to send to
 - how far it was verified: what was read, what was run, what remains an
   assumption. Say plainly if nothing was run;
 - a proposed fix as a patch, if you have one, formatted as in section 3.
-  The security team may use it, change it, or write another;
-- that an AI assistant was involved in finding it, and which one, so that
-  credit and `Assisted-by:` can be handled correctly.
+  The security team may use it, change it, or write another.
 
 Keep the report, any patch and any notes on local storage only until the
 embargo ends.
@@ -483,8 +474,8 @@ security team has said that it can be handled in public.
 - [ ] Subject has the right component prefix; the message says why and
       how; lines wrap at 75 columns.
 - [ ] `Fixes:` names the right commit with 12 digits and its subject.
-- [ ] `Assisted-by:` present; every `Signed-off-by:` names a person who
-      asked for it; no tag that was not given.
+- [ ] Every `Signed-off-by:` names a person who asked for it; no tag
+      that was not given.
 - [ ] Cover letter and per-patch change log for a series or a resend.
 - [ ] Maintainers and reviewers identified with `get_maintainer.pl`.
 - [ ] A summary for the human of what was built, what was tested, and
