@@ -330,9 +330,25 @@ void __init smp_init_cpus(void)
                     "It has implications on the security and stability of the system,\n"
                     "unless the cpu affinity of all domains is specified.\n");
 
-    if ( system_cpuinfo.mpidr.mt == 1 )
-        warning_add("WARNING: MULTITHREADING HAS BEEN DETECTED ON THE PROCESSOR.\n"
-                    "It might impact the security of the system.\n");
+    /*
+     * MT=1 means Aff0 encodes thread IDs, but some CPUs (e.g. Cortex-A55)
+     * set MT=1 as a topology encoding convention without implementing SMT.
+     * Only warn if Aff0 is non-zero for any CPU, indicating real threads.
+     */
+    if ( system_cpuinfo.mpidr.mt )
+    {
+        unsigned int cpu;
+
+        for_each_possible_cpu(cpu)
+        {
+            if ( MPIDR_AFFINITY_LEVEL(cpu_logical_map(cpu), 0) != 0 )
+            {
+                warning_add("WARNING: MULTITHREADING HAS BEEN DETECTED ON THE PROCESSOR.\n"
+                            "It might impact the security of the system.\n");
+                break;
+            }
+        }
+    }
 }
 
 unsigned int __init smp_get_max_cpus(void)
