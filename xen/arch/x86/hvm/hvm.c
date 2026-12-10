@@ -4679,10 +4679,9 @@ static int do_altp2m_op(
 
     case HVMOP_altp2m_vcpu_enable_notify:
     {
-        struct vcpu *v;
+        struct vcpu *v = domain_vcpu(d, a.u.enable_notify.vcpu_id);
 
-        if ( a.u.enable_notify.pad ||
-             a.u.enable_notify.vcpu_id >= d->max_vcpus )
+        if ( a.u.enable_notify.pad || !v )
         {
             rc = -EINVAL;
             break;
@@ -4693,8 +4692,6 @@ static int do_altp2m_op(
             rc = -EOPNOTSUPP;
             break;
         }
-
-        v = d->vcpu[a.u.enable_notify.vcpu_id];
 
         rc = altp2m_vcpu_enable_ve(v, _gfn(a.u.enable_notify.gfn));
         break;
@@ -4702,9 +4699,9 @@ static int do_altp2m_op(
 
     case HVMOP_altp2m_vcpu_disable_notify:
     {
-        struct vcpu *v;
+        struct vcpu *v = domain_vcpu(d, a.u.disable_notify.vcpu_id);
 
-        if ( a.u.disable_notify.vcpu_id >= d->max_vcpus )
+        if ( !v )
         {
             rc = -EINVAL;
             break;
@@ -4715,8 +4712,6 @@ static int do_altp2m_op(
             rc = -EOPNOTSUPP;
             break;
         }
-
-        v = d->vcpu[a.u.enable_notify.vcpu_id];
 
         altp2m_vcpu_disable_ve(v);
         break;
