@@ -69,7 +69,7 @@ static struct {
      * but not the actual data stored in the host_lpi entry.
      */
     spinlock_t host_lpis_lock;
-    uint32_t next_free_lpi;
+    uint32_t next_free_lpi; /* Index relative to LPI_OFFSET. */
     unsigned int flags;
 } lpi_data;
 
@@ -739,8 +739,8 @@ void gicv3_free_host_lpi_block(uint32_t first_lpi)
      * Make sure the next allocation can reuse this block, as we do only
      * forward scanning when finding an unused block.
      */
-    if ( lpi_data.next_free_lpi > first_lpi )
-        lpi_data.next_free_lpi = first_lpi;
+    lpi_data.next_free_lpi = min(lpi_data.next_free_lpi,
+                                 first_lpi - LPI_OFFSET);
 
     spin_unlock(&lpi_data.host_lpis_lock);
 
