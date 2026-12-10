@@ -2277,7 +2277,7 @@ int ioapic_guest_write(unsigned long physbase, unsigned int reg, u32 val)
         ret = map_domain_pirq(hardware_domain, pirq, irq,
                               MAP_PIRQ_TYPE_GSI, NULL);
         write_unlock(&hardware_domain->event_lock);
-        if ( ret < 0 )
+        if ( ret < 0 && ret != -EEXIST )
             return ret;
     }
 
