@@ -86,6 +86,8 @@ int compat_memory_op(unsigned int cmd, XEN_GUEST_HANDLE_PARAM(void) arg)
             struct compat_mem_access_op mao;
             struct compat_mem_acquire_resource mar;
         } cmp;
+        struct domain *d;
+        bool translated;
 
         set_xen_guest_handle(nat.hnd, COMPAT_ARG_XLAT_VIRT_BASE);
         split = 0;
@@ -107,6 +109,12 @@ int compat_memory_op(unsigned int cmd, XEN_GUEST_HANDLE_PARAM(void) arg)
                  !compat_handle_okay(cmp.rsrv.extent_start, cmp.rsrv.nr_extents) )
                 return start_extent;
 
+            d = rcu_lock_domain_by_any_id(cmp.rsrv.domid);
+            if ( !d )
+                return start_extent;
+            translated = paging_mode_translate(d);
+            rcu_unlock_domain(d);
+
             end_extent = start_extent + (COMPAT_ARG_XLAT_SIZE - sizeof(*nat.rsrv)) /
                                         sizeof(*space);
             if ( end_extent > cmp.rsrv.nr_extents )
@@ -116,7 +124,8 @@ int compat_memory_op(unsigned int cmd, XEN_GUEST_HANDLE_PARAM(void) arg)
 #define XLAT_memory_reservation_HNDL_extent_start(_d_, _s_) \
             do \
             { \
-                if ( !compat_handle_is_null((_s_)->extent_start) ) \
+                if ( !compat_handle_is_null((_s_)->extent_start) && \
+                     (op != XENMEM_increase_reservation || !translated) ) \
                 { \
                     set_xen_guest_handle((_d_)->extent_start, space - start_extent); \
                     if ( op != XENMEM_increase_reservation ) \
