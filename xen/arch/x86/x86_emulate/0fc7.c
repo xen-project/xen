@@ -36,7 +36,7 @@ int x86emul_0fc7(struct x86_emulate_state *s,
             generate_exception_if(s->vex.pfx >= vex_f3, X86_EXC_UD);
             host_and_vcpu_must_have(rdrand);
             *dst = s->ea;
-            switch ( s->op_bytes )
+            switch ( dst->bytes = s->op_bytes )
             {
             case 2:
                 asm ( "rdrand %w0" ASM_FLAG_OUT(, "; setc %1")
@@ -81,7 +81,7 @@ int x86emul_0fc7(struct x86_emulate_state *s,
             generate_exception_if(s->vex.pfx >= vex_f3, X86_EXC_UD);
             host_and_vcpu_must_have(rdseed);
             *dst = s->ea;
-            switch ( s->op_bytes )
+            switch ( dst->bytes = s->op_bytes )
             {
             case 2:
                 asm ( "rdseed %w0" ASM_FLAG_OUT(, "; setc %1")
