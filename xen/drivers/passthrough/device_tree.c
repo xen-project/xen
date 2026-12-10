@@ -381,6 +381,14 @@ int iommu_do_dt_domctl(struct xen_domctl *domctl, struct domain *d,
             break;
         }
 
+        /* Only SCI access-controlled devices may lack IOMMU protection. */
+        if ( !dt_device_is_protected(dev) &&
+             dt_property_read_bool(dev, "access-controllers") )
+        {
+            ret = 0;
+            break;
+        }
+
         ret = iommu_assign_dt_device(d, dev);
 
         if ( ret )
@@ -411,6 +419,14 @@ int iommu_do_dt_domctl(struct xen_domctl *domctl, struct domain *d,
         if ( d == dom_io )
         {
             ret = -EINVAL;
+            break;
+        }
+
+        /* Only SCI access-controlled devices may lack IOMMU protection. */
+        if ( !dt_device_is_protected(dev) &&
+             dt_property_read_bool(dev, "access-controllers") )
+        {
+            ret = 0;
             break;
         }
 

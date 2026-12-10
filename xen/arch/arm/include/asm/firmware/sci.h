@@ -72,6 +72,15 @@ struct sci_mediator_ops {
      * Optional.
      */
     int (*assign_dt_device)(struct domain *d, struct dt_phandle_args *ac_spec);
+
+    /*
+     * SCI driver callback to revoke access granted by assign_dt_device,
+     * when a DT device is deassigned or the IOMMU part of its assignment
+     * failed.
+     * Mandatory if assign_dt_device is provided.
+     */
+    int (*deassign_dt_device)(struct domain *d,
+                              struct dt_phandle_args *ac_spec);
 };
 
 
@@ -146,6 +155,21 @@ int sci_dt_finalize(struct domain *d, void *fdt);
  * control" functionality.
  */
 int sci_assign_dt_device(struct domain *d, struct dt_device_node *dev);
+
+/*
+ * SCI domctl handler
+ *
+ * XEN_DOMCTL_assign_device and XEN_DOMCTL_deassign_device are handled for
+ * DT devices.
+ */
+int sci_do_domctl(struct xen_domctl *domctl, struct domain *d,
+                  XEN_GUEST_HANDLE_PARAM(xen_domctl_t) u_domctl);
+
+/*
+ * Revoke the access granted by sci_do_domctl() when the IOMMU handling of
+ * the same request failed.
+ */
+void sci_revert_domctl(struct xen_domctl *domctl, struct domain *d);
 #else
 
 #include <public/arch-arm.h>

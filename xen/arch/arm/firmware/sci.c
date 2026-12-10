@@ -24,6 +24,10 @@ int sci_register(const struct sci_mediator_ops *ops)
     if ( !ops->domain_init || !ops->domain_destroy || !ops->handle_call )
         return -EINVAL;
 
+    /* A grant must be revocable if the rest of an assignment fails. */
+    if ( ops->assign_dt_device && !ops->deassign_dt_device )
+        return -EINVAL;
+
     cur_mediator = ops;
 
     return 0;
@@ -124,6 +128,148 @@ int sci_assign_dt_device(struct domain *d, struct dt_device_node *dev)
     }
 
     return 0;
+}
+
+/*
+ * Revoke the access to every access-controllers entry of @dev. All entries
+ * are tried; the first error is returned.
+ */
+static int sci_deassign_dt_device(struct domain *d,
+                                  struct dt_device_node *dev)
+{
+    struct dt_phandle_args ac_spec;
+    int index = 0;
+    int ret = 0, rc;
+
+    if ( !cur_mediator )
+        return 0;
+
+    if ( !cur_mediator->deassign_dt_device )
+        return 0;
+
+    while ( !dt_parse_phandle_with_args(dev, "access-controllers",
+                                        "#access-controller-cells", index,
+                                        &ac_spec) )
+    {
+        rc = cur_mediator->deassign_dt_device(d, &ac_spec);
+        if ( rc )
+        {
+            printk(XENLOG_WARNING "sci: cannot revoke %s access for %pd\n",
+                   dt_node_full_name(dev), d);
+            if ( !ret )
+                ret = rc;
+        }
+
+        index++;
+    }
+
+    return ret;
+}
+
+int sci_do_domctl(struct xen_domctl *domctl, struct domain *d,
+                  XEN_GUEST_HANDLE_PARAM(xen_domctl_t) u_domctl)
+{
+    struct dt_device_node *dev;
+    int ret = 0;
+
+    switch ( domctl->cmd )
+    {
+    case XEN_DOMCTL_assign_device:
+        ret = -ENXIO;
+        if ( domctl->u.assign_device.dev != XEN_DOMCTL_DEV_DT )
+            break;
+
+        if ( !cur_mediator )
+            break;
+
+        if ( !cur_mediator->assign_dt_device )
+            break;
+
+        read_lock(&dt_host_lock);
+
+        if ( d->is_dying || domctl->u.assign_device.flags )
+            ret = -EINVAL;
+        else
+            ret = dt_find_node_by_gpath(domctl->u.assign_device.u.dt.path,
+                                        domctl->u.assign_device.u.dt.size,
+                                        &dev);
+
+        /*
+         * Refuse a device the IOMMU path would reject as already assigned,
+         * before granting: the revert would revoke its owner's access.
+         * domain_list only changes under the domctl lock or with
+         * dt_host_lock held for writing.
+         */
+        if ( !ret && dt_device_is_protected(dev) &&
+             !list_empty(&dev->domain_list) )
+            ret = -EBUSY;
+
+        if ( !ret )
+        {
+            ret = sci_assign_dt_device(d, dev);
+            /* Do not leave a partial grant behind. */
+            if ( ret )
+                sci_deassign_dt_device(d, dev);
+        }
+
+        read_unlock(&dt_host_lock);
+
+        break;
+
+    case XEN_DOMCTL_deassign_device:
+        ret = -ENXIO;
+        if ( domctl->u.assign_device.dev != XEN_DOMCTL_DEV_DT )
+            break;
+
+        if ( !cur_mediator )
+            break;
+
+        if ( !cur_mediator->deassign_dt_device )
+            break;
+
+        read_lock(&dt_host_lock);
+
+        /* Same checks as the IOMMU deassign path. */
+        if ( domctl->u.assign_device.flags )
+            ret = -EINVAL;
+        else
+            ret = dt_find_node_by_gpath(domctl->u.assign_device.u.dt.path,
+                                        domctl->u.assign_device.u.dt.size,
+                                        &dev);
+
+        if ( !ret )
+            ret = sci_deassign_dt_device(d, dev);
+
+        read_unlock(&dt_host_lock);
+
+        break;
+
+    default:
+        /* do not fail here as call is chained with iommu handling */
+        break;
+    }
+
+    return ret;
+}
+
+void sci_revert_domctl(struct xen_domctl *domctl, struct domain *d)
+{
+    struct dt_device_node *dev;
+
+    /* Only revert what the grant path in sci_do_domctl() could do. */
+    if ( domctl->cmd != XEN_DOMCTL_assign_device ||
+         domctl->u.assign_device.dev != XEN_DOMCTL_DEV_DT ||
+         !cur_mediator || !cur_mediator->assign_dt_device ||
+         !cur_mediator->deassign_dt_device )
+        return;
+
+    read_lock(&dt_host_lock);
+
+    if ( !dt_find_node_by_gpath(domctl->u.assign_device.u.dt.path,
+                                domctl->u.assign_device.u.dt.size, &dev) )
+        sci_deassign_dt_device(d, dev);
+
+    read_unlock(&dt_host_lock);
 }
 
 static int __init sci_init(void)
