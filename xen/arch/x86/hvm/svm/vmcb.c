@@ -231,7 +231,12 @@ int svm_create_vmcb(struct vcpu *v)
     rc = construct_vmcb(v, vmcb);
     SVM_UNMAP_VMCB(v, vmcb);
     if ( rc )
+    {
+        free_vmcb(nv->nv_n1vmcx);
+        nv->nv_n1vmcx = NULL;
+        svm->vmcb = NULL;
         return rc;
+    }
 
     paddr = virt_to_maddr(nv->nv_n1vmcx);
     nv->nv_n1vmcx_pa = paddr;
