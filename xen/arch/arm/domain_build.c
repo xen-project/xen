@@ -88,6 +88,36 @@ int __init parse_arch_dom0_param(const char *s, const char *e)
     return -EINVAL;
 }
 
+#ifdef CONFIG_SCMI_SMC_MA
+/* SCMI agent ID for Dom0 resolved from a phandle in the xen,sci node. */
+#define SCMI_AGENT_ID_INVALID UINT8_MAX
+
+static uint8_t __init get_dom0_scmi_agent_id(void)
+{
+    const struct dt_device_node *config_node;
+    uint8_t agent_id;
+    int ret;
+
+    config_node = dt_find_compatible_node(NULL, NULL, "xen,sci");
+    if ( !config_node )
+        return SCMI_AGENT_ID_INVALID;
+
+    if ( !dt_find_property(config_node, "xen,dom0-sci-agent", NULL) )
+        return SCMI_AGENT_ID_INVALID;
+
+    ret = sci_get_agent_id(config_node, "xen,dom0-sci-agent", &agent_id);
+    if ( ret )
+    {
+        printk(XENLOG_WARNING
+               "Invalid xen,dom0-sci-agent (%d), SCMI disabled for Dom0\n",
+               ret);
+        return SCMI_AGENT_ID_INVALID;
+    }
+
+    return agent_id;
+}
+#endif /* CONFIG_SCMI_SMC_MA */
+
 /* Override macros from asm/page.h to make them work with mfn_t */
 #undef virt_to_mfn
 #define virt_to_mfn(va) _mfn(__virt_to_mfn(va))
@@ -1524,6 +1554,7 @@ static int __init handle_node(struct domain *d, struct kernel_info *kinfo,
         DT_MATCH_TYPE("memory"),
         /* The memory mapped timer is not supported by Xen. */
         DT_MATCH_COMPATIBLE("arm,armv7-timer-mem"),
+        DT_MATCH_COMPATIBLE("xen,sci"),
         { /* sentinel */ },
     };
     static const struct dt_device_match timer_matches[] __initconst =
@@ -2022,6 +2053,15 @@ void __init create_dom0(void)
     dom0_cfg.arch.nr_spis = vgic_def_nr_spis();
     dom0_cfg.arch.tee_type = tee_get_type();
     dom0_cfg.max_vcpus = dom0_max_vcpus();
+
+#ifdef CONFIG_SCMI_SMC_MA
+    /* Resolve the Dom0 agent phandle provided in the xen,sci node. */
+    dom0_cfg.arch.arm_sci_agent_id = get_dom0_scmi_agent_id();
+    dom0_cfg.arch.arm_sci_type = (dom0_cfg.arch.arm_sci_agent_id !=
+                                  SCMI_AGENT_ID_INVALID) ?
+                                 XEN_DOMCTL_CONFIG_ARM_SCI_SCMI_SMC_MA :
+                                 XEN_DOMCTL_CONFIG_ARM_SCI_NONE;
+#endif
 
     if ( iommu_enabled )
         dom0_cfg.flags |= XEN_DOMCTL_CDF_iommu;

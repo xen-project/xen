@@ -81,6 +81,13 @@ struct sci_mediator_ops {
      */
     int (*deassign_dt_device)(struct domain *d,
                               struct dt_phandle_args *ac_spec);
+
+    /*
+     * Resolve a boot-domain agent phandle after mediator initialization.
+     * Called only during boot. Optional.
+     */
+    int (*get_agent_id)(const struct dt_device_node *node,
+                        const char *property, uint8_t *agent_id);
 };
 
 
@@ -96,6 +103,10 @@ static inline bool sci_domain_is_enabled(struct domain *d)
  * Only one SCI driver is supported.
  */
 int sci_register(const struct sci_mediator_ops *ops);
+
+/* Optional boot-time callback; returns the configured or discovered ID. */
+int sci_get_agent_id(const struct dt_device_node *node,
+                     const char *property, uint8_t *agent_id);
 
 /*
  * Initialize SCI functionality for domain if configured.
@@ -173,6 +184,12 @@ void sci_revert_domctl(struct xen_domctl *domctl, struct domain *d);
 #else
 
 #include <public/arch-arm.h>
+
+static inline int sci_get_agent_id(const struct dt_device_node *node,
+                                   const char *property, uint8_t *agent_id)
+{
+    return -EOPNOTSUPP;
+}
 
 static inline bool sci_domain_is_enabled(struct domain *d)
 {

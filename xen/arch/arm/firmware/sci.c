@@ -33,6 +33,18 @@ int sci_register(const struct sci_mediator_ops *ops)
     return 0;
 };
 
+int __init sci_get_agent_id(const struct dt_device_node *node,
+                            const char *property, uint8_t *agent_id)
+{
+    if ( !cur_mediator )
+        return -ENODEV;
+
+    if ( !cur_mediator->get_agent_id )
+        return -EOPNOTSUPP;
+
+    return cur_mediator->get_agent_id(node, property, agent_id);
+}
+
 bool sci_handle_call(struct cpu_user_regs *regs)
 {
     if ( unlikely(!cur_mediator) )
@@ -51,8 +63,10 @@ int sci_domain_init(struct domain *d, struct xen_domctl_createdomain *config)
 
 int sci_domain_sanitise_config(const struct xen_domctl_createdomain *config)
 {
+    /* Do not create a multi-agent domain silently without SCMI. */
     if ( !cur_mediator )
-        return 0;
+        return config->arch.arm_sci_type ==
+               XEN_DOMCTL_CONFIG_ARM_SCI_SCMI_SMC_MA ? -EINVAL : 0;
 
     if ( !cur_mediator->domain_sanitise_config )
         return 0;

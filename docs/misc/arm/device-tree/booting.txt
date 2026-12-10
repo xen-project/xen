@@ -336,6 +336,21 @@ with the following properties:
     Should be used together with scmi-smc-passthrough Xen command line
     option.
 
+    - "scmi_smc_multiagent"
+
+    Enables ARM SCMI SMC multi-agent support for the guest by enabling SCMI over
+    SMC calls forwarding from domain to the EL3 firmware (like ARM
+    Trusted Firmware-A) with a multi SCMI OSPM agent support.
+    Select the guest's SCMI agent with the "xen,sci-agent" phandle property.
+
+- xen,sci-agent
+
+    A single phandle to an enabled xen,scmi-agent node in the registered
+    controller's agents child node. Required when xen,sci_type is
+    "scmi_smc_multiagent". Xen uses the referenced agent's configured or
+    discovered ID. Each agent can be assigned to only one domain. Missing,
+    malformed or invalid references cause domain construction to fail.
+
 - v8r_el1_msa
 
     A string property specifying whether, on Armv8-R systems at EL1, a domain
@@ -852,3 +867,207 @@ The automatically allocated static shared memory will get mapped at
 0x80000000 in DomU1 guest physical address space, and at 0x90000000 in DomU2
 guest physical address space. DomU1 is explicitly defined as the owner domain,
 and DomU2 is the borrower domain.
+
+SCMI SMC multi-agent support
+============================
+
+To enable SCMI SMC multi-agent support (CONFIG_SCMI_SMC_MA), provide the
+Xen-specific agent configuration in the host DT, matching the channels
+provided by the EL3 firmware. The configuration must be in a node compatible
+with "xen,sci" beneath "/chosen" (for example
+"/chosen/xen/xen_scmi_config/scmi"). The
+Xen SCMI mediator will bind only to the "arm,scmi-smc" node that is a child of
+this "xen,sci" node; any other "arm,scmi-smc" nodes (for example under
+"/firmware") are ignored to avoid stealing the host's SCMI OSPM instance.
+
+- agents
+
+    Required child node of xen,sci. Describes the secondary SCMI
+    agents available for assignment to domains. Set #address-cells = <1>
+    and #size-cells = <0> in this node. At least one enabled child with
+    compatible = "xen,scmi-agent" is required. Each such child has:
+
+    - reg: Optional single-cell SCMI agent ID in the range
+      0..254. When absent, Xen discovers the ID using BASE_DISCOVER_AGENT
+      on that channel. A malformed property is rejected. With an explicit
+      ID, use a matching hexadecimal unit address, for example
+      scmi_agent_domu: agent@2 { reg = <2>; ... }. Without reg, use a node
+      name without a unit address, for example scmi_agent_domu: agent-domu.
+      Use the label scmi_agent_domu for phandle references in either case.
+    - arm,smc-id: Required SMC function ID for this agent's doorbell.
+    - shmem: Required single phandle to an arm,scmi-shmem node. Its address
+      and nonzero size must be Xen page aligned.
+
+    Agent IDs must be unique, including IDs returned by discovery, and must
+    not identify Xen's management agent. ID 0 is accepted, as firmware such
+    as TF-A numbers agents from 0 and may assign it to the Dom0 channel. The
+    doorbell and shared memory of each agent must differ from those of the
+    management channel and of the other agents. Children marked disabled are
+    ignored.
+    The management arm,scmi-smc node remains a sibling of agents, directly
+    under xen,sci.
+
+- xen,dom0-sci-agent
+
+    Optional single phandle in the xen,sci node, selecting an enabled
+    xen,scmi-agent child of agents for Dom0. When omitted or invalid, SCMI
+    stays disabled for Dom0; invalid references produce a warning.
+    The selected agent's arm,smc-id and shared-memory region must match the
+    host /firmware/scmi channel passed to Dom0.
+
+Place the SCMI-specific shared-memory nodes inside xen_scmi_config, while the
+platform's existing /firmware/scmi and its shared-memory node stay unchanged.
+Shared-memory nodes describe channel locations; they do not reserve RAM.
+If the channel buffers occupy system RAM, the platform DT must reserve the
+whole firmware-owned range in /reserved-memory before Xen boots. One
+reservation may cover several channels, including channels not listed in
+this configuration. SRAM outside system RAM does not require a RAM
+reservation. Moving the channel nodes into /reserved-memory is not required.
+
+BASE_SET_DEVICE_PERMISSIONS is required. Xen checks its availability using
+PROTOCOL_MESSAGE_ATTRIBUTES on the management channel before registering
+the mediator. Initialization fails if the command is unavailable.
+BASE_RESET_AGENT_CONFIGURATION is optional; if it is unsupported or fails,
+domain teardown continues with a warning that device state and permissions
+may persist. Reusing the agent then requires platform-specific care.
+
+As an example:
+
+/ {
+    #address-cells = <2>;
+    #size-cells = <2>;
+
+    scmi_shm_0: sram@47ff0000 {
+        compatible = "arm,scmi-shmem";
+        reg = <0x0 0x47ff0000 0x0 0x1000>;
+    };
+
+    firmware {
+        scmi: scmi {
+            compatible = "arm,scmi-smc";
+            arm,smc-id = <0x82000002>;
+            #address-cells = <1>;
+            #size-cells = <0>;
+            shmem = <&scmi_shm_0>;
+        };
+    };
+
+    chosen {
+        #address-cells = <2>;
+        #size-cells = <2>;
+        ranges;
+
+        xen {
+            #address-cells = <2>;
+            #size-cells = <2>;
+            ranges;
+
+            xen_scmi_config {
+                compatible = "xen,sci";
+                #address-cells = <2>;
+                #size-cells = <2>;
+                ranges;
+                xen,dom0-sci-agent = <&scmi_agent_dom0>;
+
+                /* Xen management channel */
+                scmi_shm_1: sram@47ff1000 {
+                    compatible = "arm,scmi-shmem";
+                    reg = <0x0 0x47ff1000 0x0 0x1000>;
+                };
+
+                scmi_shm_2: sram@47ff2000 {
+                    compatible = "arm,scmi-shmem";
+                    reg = <0x0 0x47ff2000 0x0 0x1000>;
+                };
+
+                scmi_shm_3: sram@47ff3000 {
+                    compatible = "arm,scmi-shmem";
+                    reg = <0x0 0x47ff3000 0x0 0x1000>;
+                };
+
+                scmi_xen: scmi {
+                    compatible = "arm,scmi-smc"; /* Xen management agent func_id */
+                    arm,smc-id = <0x82000003>;
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+                    #access-controller-cells = <1>;
+                    shmem = <&scmi_shm_1>; /* Xen management agent shmem */
+                };
+
+                agents {
+                    #address-cells = <1>;
+                    #size-cells = <0>;
+
+                    scmi_agent_dom0: agent@0 {
+                        compatible = "xen,scmi-agent";
+                        reg = <0>;
+                        arm,smc-id = <0x82000002>;
+                        shmem = <&scmi_shm_0>;
+                    };
+
+                    scmi_agent_domu: agent@2 {
+                        compatible = "xen,scmi-agent";
+                        reg = <2>;
+                        arm,smc-id = <0x82000004>;
+                        shmem = <&scmi_shm_2>;
+                    };
+
+                    scmi_agent_domu3: agent@3 {
+                        compatible = "xen,scmi-agent";
+                        reg = <3>;
+                        arm,smc-id = <0x82000005>;
+                        shmem = <&scmi_shm_3>;
+                    };
+                };
+            };
+        };
+    };
+};
+
+This keeps the host OSPM channel (SMC 0x82000002, shmem 0x47ff0000) separate
+from Xen's privileged management channel (SMC 0x82000003, shmem 0x47ff1000).
+The xen,sci subtree is omitted from Dom0's device tree.
+
+To discover a secondary agent ID, omit reg and the unit address from its
+node. Keep its label so references remain valid. For example, replace only
+scmi_agent_domu: agent@2 above with:
+
+scmi_agent_domu: agent-domu {
+    compatible = "xen,scmi-agent";
+    arm,smc-id = <0x82000004>;
+    shmem = <&scmi_shm_2>;
+};
+
+BASE_DISCOVER_AGENT is required on secondary channels only when
+reg is omitted. Xen always uses it to discover its management
+agent ID. Providing
+reg avoids mapping and probing the secondary channel during
+initialization. Domain phandles work with both explicit and discovered IDs.
+
+The xen,dom0-sci-agent and xen,sci-agent values identify nodes, not agent
+IDs. When the referenced node has no reg, Xen sends BASE_DISCOVER_AGENT
+on that node's arm,smc-id/shmem channel during mediator initialization.
+The returned ID is saved with the channel and used by either selector
+during domain construction. A discovery error fails initialization;
+neither the node name nor the phandle value is used as an agent ID.
+
+Dom0less example (multi-agent)
+-------------------------------
+
+Use the same Xen SCMI configuration as above. Remove xen,dom0-sci-agent
+if Dom0 does not use SCMI. Add xen,sci_type and xen,sci-agent to the
+predefined guest's node under /chosen:
+
+chosen {
+    domU1 {
+        compatible = "xen,domain";
+        xen,sci_type = "scmi_smc_multiagent";
+        xen,sci-agent = <&scmi_agent_domu>;
+        /* Additional domain properties (memory, cpus, kernels, etc.) */
+    };
+};
+
+The guest's partial DT and shared-memory mapping must use the SMC function
+ID and shared-memory channel associated with scmi_agent_domu in the agents
+node. Toolstack-created guests still select a numeric ID using arm_sci in
+xl.cfg; they do not reference host DT phandles.
