@@ -556,6 +556,12 @@ void amd_iommu_print_entries(const struct amd_iommu *iommu, unsigned int dev_id,
     unsigned int level;
     const struct amd_iommu_dte *dt = iommu->dev_table.buffer;
 
+    if ( dev_id >= ivrs_bdf_entries )
+    {
+        printk("%pp: beyond table limit\n", &PCI_SBDF(iommu->seg, dev_id));
+        return;
+    }
+
     if ( !dt[dev_id].tv )
     {
         printk("%pp: no root\n", &PCI_SBDF(iommu->seg, dev_id));
