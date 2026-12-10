@@ -2693,6 +2693,30 @@ int main(int argc, char **argv)
     else
         printf("skipped\n");
 
+    printf("%-40s", "Testing fnstsw %ax...");
+    if ( stack_exec && cpu_has_fpu )
+    {
+        uint16_t fsw[2];
+
+        asm volatile ( "fninit\n\t"
+                       "fldz\n\t"
+                       "fnstsw %0"
+                       : "=m" (fsw[0]) );
+        instr[0] = 0xdf; instr[1] = 0xe0;
+        regs.eip = (unsigned long)&instr[0];
+        regs.eax = 0x12345678;
+        rc = x86_emulate(&ctxt, &emulops);
+        asm volatile ( "fnstsw %0" : "=m" (fsw[1]) );
+        if ( rc != X86EMUL_OKAY ||
+             fsw[1] != fsw[0] ||
+             regs.eax != (0x12340000 | fsw[0]) ||
+             regs.eip != (unsigned long)&instr[2] )
+            goto fail;
+        printf("okay\n");
+    }
+    else
+        printf("skipped\n");
+
     printf("%-40s", "Testing fnstenv 4(%ecx)...");
     if ( stack_exec && cpu_has_fpu )
     {
