@@ -8222,16 +8222,16 @@ x86_emulate(
                                   X86_EXC_GP, 0);
 
             EXPECT(elem_bytes > 0);
-            if ( evex.brs )
-            {
-                ASSERT((d & DstMask) != DstMem);
-                op_bytes = elem_bytes;
-            }
             if ( evex.opmsk )
             {
                 ASSERT(!(op_bytes % elem_bytes));
                 full = ~0ULL >> (64 - op_bytes / elem_bytes);
                 op_mask &= full;
+            }
+            if ( evex.brs )
+            {
+                ASSERT((d & DstMask) != DstMem);
+                op_bytes = elem_bytes;
             }
             if ( fault_suppression )
             {
