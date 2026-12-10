@@ -1266,6 +1266,9 @@ int ioreq_send(struct ioreq_server *s, ioreq_t *proto_p,
         return IOREQ_STATUS_RETRY;
     }
 
+    if ( !s->ioreq.va )
+        return IOREQ_STATUS_UNHANDLED;
+
     list_for_each_entry ( sv,
                           &s->ioreq_vcpu_list,
                           list_entry )

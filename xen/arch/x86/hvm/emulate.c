@@ -344,7 +344,7 @@ static int hvmemul_do_io(
 
                 s = p2m_get_ioreq_server(currd, &flags);
 
-                if ( s == NULL )
+                if ( s == NULL || !s->enabled )
                 {
                     rc = X86EMUL_RETRY;
                     vio->req.state = STATE_IOREQ_NONE;
