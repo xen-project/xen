@@ -23,6 +23,8 @@
 #define GITS_CTLR                       0x000
 #define GITS_IIDR                       0x004
 #define GITS_TYPER                      0x008
+#define GITS_MPAMIDR                    0x010
+#define GITS_PARTIDR                    0x014
 #define GITS_CBASER                     0x080
 #define GITS_CWRITER                    0x088
 #define GITS_CREADR                     0x090

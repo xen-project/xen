@@ -1032,6 +1032,13 @@ static int vgic_v3_its_mmio_read(struct vcpu *v, mmio_info_t *info,
         *r = vreg_reg64_extract(reg, info);
         break;
 
+    case VREG32(GITS_MPAMIDR):
+    case VREG32(GITS_PARTIDR):
+        /* Both registers are RES0 when GITS_TYPER.MPAM is clear. */
+        if ( info->dabt.size != DABT_WORD ) goto bad_width;
+        *r = 0;
+        break;
+
     case VRANGE32(0x0018, 0x001C):
         goto read_reserved;
     case VRANGE32(0x0020, 0x003C):
@@ -1266,6 +1273,8 @@ static int vgic_v3_its_mmio_write(struct vcpu *v, mmio_info_t *info,
     }
 
     case VREG32(GITS_IIDR):
+    case VREG32(GITS_MPAMIDR):
+    case VREG32(GITS_PARTIDR):
         goto write_ignore_32;
 
     case VREG64(GITS_TYPER):
