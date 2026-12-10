@@ -583,6 +583,8 @@ static unsigned int attr_const amd_parse_freq(unsigned int family,
 		break;
 
 	case 0x17 ... 0x19:
+		if (!(value & 0x3f00))
+			break;
 		freq = ((value & 0xff) * 25 * 8) / ((value >> 8) & 0x3f);
 		break;
 
