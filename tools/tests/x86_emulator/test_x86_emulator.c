@@ -4917,6 +4917,35 @@ int main(int argc, char **argv)
     else
         printf("skipped\n");
 
+    printf("%-40s", "Testing vpaddd (%edx){1to16},%zmm3,%zmm4{%k1}...");
+    if ( stack_exec && cpu_has_avx512f )
+    {
+        decl_insn(vpaddd_bcst);
+
+        /* With just element 0 masked the source still needs reading. */
+        asm volatile ( "vpternlogd $0xff, %%zmm3, %%zmm3, %%zmm3\n\t"
+                       "vmovdqa32 %%zmm3, %%zmm4\n\t"
+                       "kmovw %1, %%k1\n"
+                       put_insn(vpaddd_bcst,
+                                "vpaddd (%0)%{1to16%}, %%zmm3, %%zmm4%{%%k1%}%{z%}")
+                       :: "d" (NULL), "r" (~1) );
+
+        set_insn(vpaddd_bcst);
+        res[0] = 1;
+        regs.edx = (unsigned long)res;
+        bytes_read = 0;
+        rc = x86_emulate(&ctxt, &emulops);
+        if ( rc != X86EMUL_OKAY || !check_eip(vpaddd_bcst) || bytes_read != 4 )
+            goto fail;
+        asm ( "vptestmd %%zmm4, %%zmm4, %%k0\n\t"
+              "kmovw %%k0, %0" : "=r" (rc) );
+        if ( rc )
+            goto fail;
+        printf("okay\n");
+    }
+    else
+        printf("skipped\n");
+
     printf("%-40s", "Testing vfixupimmpd $0,8(%edx){1to8},%zmm3,%zmm4...");
     if ( stack_exec && cpu_has_avx512f )
     {
