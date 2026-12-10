@@ -542,7 +542,7 @@ decrease_reservation(struct domain *d, gfn_t gfn, unsigned int order)
         n = 1UL << min(order, cur_order);
         if ( p2m_is_pod(t) )
             pod += n;
-        else if ( p2m_is_ram(t) && !is_special_page(mfn_to_page(mfn)) )
+        else if ( p2m_is_pageable(t) && !is_special_page(mfn_to_page(mfn)) )
             ram += n;
     }
 
@@ -630,7 +630,7 @@ decrease_reservation(struct domain *d, gfn_t gfn, unsigned int order)
             pod -= n;
             ret += n;
         }
-        else if ( steal_for_cache && p2m_is_ram(t) )
+        else if ( steal_for_cache && p2m_is_pageable(t) )
         {
             /*
              * If we need less than 1 << cur_order, we may end up stealing
@@ -767,7 +767,7 @@ p2m_pod_zero_check_superpage(struct p2m_domain *p2m, gfn_t gfn)
          * + None of the mfns are likely to be mapped elsewhere (refcount
          *   2 or less for shadow, 1 for hap)
          */
-        if ( !p2m_is_ram(type) )
+        if ( !p2m_is_pageable(type) )
             goto out;
 
         if ( i == 0 )
@@ -924,7 +924,7 @@ p2m_pod_zero_check(struct p2m_domain *p2m, const gfn_t *gfns, unsigned int count
          * If this is ram, and not a pagetable or a special page, and
          * probably not mapped elsewhere, check it; otherwise, skip.
          */
-        if ( p2m_is_ram(types[i]) )
+        if ( p2m_is_pageable(types[i]) )
         {
             const struct page_info *pg = mfn_to_page(mfns[i]);
 
@@ -1060,7 +1060,7 @@ p2m_pod_emergency_sweep(struct p2m_domain *p2m)
     {
         p2m_access_t a;
         (void)p2m->get_entry(p2m, _gfn(i), &t, &a, 0, NULL, NULL);
-        if ( p2m_is_ram(t) )
+        if ( p2m_is_pageable(t) )
         {
             gfns[j] = _gfn(i);
             j++;
