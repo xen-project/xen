@@ -4681,6 +4681,7 @@ void asmlinkage vmx_vmexit_handler(struct cpu_user_regs *regs)
         break;
 
     case EXIT_REASON_PAUSE_INSTRUCTION:
+        update_guest_eip(); /* Safe: PAUSE */
         perfc_incr(pauseloop_exits);
         do_sched_op(SCHEDOP_yield, guest_handle_from_ptr(NULL, void));
         break;
