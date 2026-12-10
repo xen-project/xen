@@ -431,7 +431,8 @@ int x86emul_fpu(struct x86_emulate_state *s,
             dst->bytes = 2;
             dst->type = OP_REG;
             dst->reg = (void *)&regs->ax;
-            emulate_fpu_insn_memdst(b, s->modrm_reg & 7, dst->val);
+            /* Memory form is opcode DD/7. */
+            emulate_fpu_insn_memdst(0xdd, 7, dst->val);
             break;
         case 0xe8 ... 0xef: /* fucomip %stN */
         case 0xf0 ... 0xf7: /* fcomip %stN */
