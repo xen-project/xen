@@ -1784,6 +1784,9 @@ int domain_soft_reset(struct domain *d, bool resuming)
     struct vcpu *v;
     int rc;
 
+    if ( d->is_dying )
+        return -ESRCH;
+
     spin_lock(&d->shutdown_lock);
     for_each_vcpu ( d, v )
         if ( !v->paused_for_shutdown )
