@@ -3194,6 +3194,7 @@ x86_emulate(
 
     case X86EMUL_OPC(0x0f, 0x0e): /* femms */
         host_and_vcpu_must_have(3dnow);
+        get_fpu(X86EMUL_FPU_mmx);
         asm volatile ( "femms" );
         break;
 
