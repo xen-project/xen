@@ -1268,8 +1268,8 @@ static int vgic_v3_its_mmio_write(struct vcpu *v, mmio_info_t *info,
     case VREG32(GITS_IIDR):
         goto write_ignore_32;
 
-    case VREG32(GITS_TYPER):
-        goto write_ignore_32;
+    case VREG64(GITS_TYPER):
+        goto write_ignore_64;
 
     case VRANGE32(0x0018, 0x001C):
         goto write_reserved;
