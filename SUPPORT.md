@@ -458,14 +458,14 @@ time on the same physical core.
 ### Credit Scheduler
 
 A weighted proportional fair share virtual CPU scheduler.
-This is the default scheduler.
 
     Status: Supported
 
 ### Credit2 Scheduler
 
 A general purpose scheduler for Xen,
-designed with particular focus on fairness, responsiveness, and scalability
+designed with particular focus on fairness, responsiveness, and scalability.
+This is the default scheduler.
 
     Status: Supported
 
