@@ -914,9 +914,6 @@ decode_0f38(struct x86_emulate_state *s,
     case 0xf7 ... 0xf8:
     case 0xfa ... 0xff:
         s->op_bytes = 0;
-        /* fall through */
-    case 0xf6: /* adcx / adox */
-    case 0xf9: /* movdiri */
         ctxt->opcode |= MASK_INSR(s->vex.pfx, X86EMUL_OPC_PFX_MASK);
         break;
 
@@ -940,6 +937,13 @@ decode_0f38(struct x86_emulate_state *s,
             s->desc = DstReg | SrcMem;
         if ( s->vex.pfx >= vex_f3 )
             ctxt->opcode |= MASK_INSR(s->vex.pfx, X86EMUL_OPC_PFX_MASK);
+        break;
+
+    case 0xf6: /* adcx / adox */
+    case 0xf9: /* movdiri */
+        if ( s->op_bytes == 2 )
+            s->op_bytes = 4;
+        ctxt->opcode |= MASK_INSR(s->vex.pfx, X86EMUL_OPC_PFX_MASK);
         break;
 
     case X86EMUL_OPC_VEX_66(0, 0xe0) ...
