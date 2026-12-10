@@ -954,6 +954,7 @@ return &x, nil}
 
 func (x *ArmSci) fromC(xc *C.libxl_arm_sci) error {
  x.Type = ArmSciType(xc._type)
+x.AgentId = byte(xc.agent_id)
 
  return nil}
 
@@ -963,6 +964,7 @@ C.libxl_arm_sci_dispose(xc)}
 }()
 
 xc._type = C.libxl_arm_sci_type(x.Type)
+xc.agent_id = C.uint8_t(x.AgentId)
 
  return nil
  }

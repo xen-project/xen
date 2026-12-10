@@ -525,10 +525,12 @@ type ArmSciType int
 const(
 ArmSciTypeNone ArmSciType = 0
 ArmSciTypeScmiSmc ArmSciType = 1
+ArmSciTypeScmiSmcMultiagent ArmSciType = 2
 )
 
 type ArmSci struct {
 Type ArmSciType
+AgentId byte
 }
 
 type RdmReserve struct {
