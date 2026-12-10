@@ -644,7 +644,9 @@ void amd_log_freq(const struct cpuinfo_x86 *c)
 		return;
 
 #define FREQ(v) (c->x86 < 0x17 ? ((((v) & 0x3f) + 0x10) * 100) >> (((v) >> 6) & 7) \
-		                     : (((v) & 0xff) * 25 * 8) / (((v) >> 8) & 0x3f))
+				: (v) & 0x3f00 \
+				  ? (((v) & 0xff) * 25 * 8) / (((v) >> 8) & 0x3f) \
+				  : 0)
 	if (idx && idx < h &&
 	    !rdmsr_safe(0xC0010064 + idx, val) && (val >> 63) &&
 	    !rdmsr_safe(0xC0010064, hi) && (hi >> 63))
