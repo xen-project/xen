@@ -1199,7 +1199,10 @@ int x86emul_decode(struct x86_emulate_state *s,
                         generate_exception_if(!s->evex.opmsk && s->evex.z, X86_EXC_UD);
 
                         if ( !mode_64bit() )
+                        {
+                            generate_exception_if(!s->evex.RX, X86_EXC_UD);
                             s->evex.R = 1;
+                        }
 
                         s->vex.opcx = s->evex.opcx;
                         break;
