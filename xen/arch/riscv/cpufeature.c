@@ -716,6 +716,13 @@ void __init riscv_fill_hwcap(void)
         __set_bit(RISCV_ISA_EXT_sstc, riscv_isa);
     }
 
+    /* hstateen0 is accessible only if M-mode has set mstateen0.SE0 */
+    if ( riscv_isa_extension_available(NULL, RISCV_ISA_EXT_smstateen) &&
+         !csr_read_safe(CSR_HSTATEEN0, &tmp) )
+        panic("Smstateen: hstateen0 is not accessible from HS-mode\n"
+              "Firmware (M-mode) left mstateen0.SE0 (bit 63) clear\n"
+              "Please update OpenSBI / M-mode firmware\n");
+
     /*
      * Zihintpause isn't mandatory: the encoding used by cpu_relax() is a
      * HINT which executes as a no-op on hardware without the extension.
