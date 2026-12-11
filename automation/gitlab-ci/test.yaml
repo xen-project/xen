@@ -84,6 +84,26 @@
   tags:
     - x86_64
 
+.qemu-qtb-riscv64:
+  extends: .test-jobs-common
+  variables:
+    CONTAINER: debian:13-riscv64-qtb
+  script:
+    - python3 -m pytest
+      "automation/scripts/qtb/riscv/tests/${QTB_TEST}"
+      -p no:cacheprovider
+      --log-dir qtb-logs
+      --binaries-dir "${CI_PROJECT_DIR}/binaries"
+      --junitxml tests-junit.xml
+  artifacts:
+    paths:
+      - qtb-logs
+    reports:
+      junit: tests-junit.xml
+    when: always
+  tags:
+    - x86_64
+
 .qemu-ppc64le:
   extends: .test-jobs-common
   variables:
@@ -805,6 +825,13 @@ qemu-smoke-riscv64-gcc:
   extends: .qemu-riscv64
   script:
     - ./automation/scripts/qemu-smoke-riscv64.sh 2>&1 | tee ${LOGFILE}
+  needs:
+    - debian-13-riscv64-gcc-debug
+
+qemu-smoke-qtb-riscv64-gcc:
+  extends: .qemu-qtb-riscv64
+  variables:
+    QTB_TEST: test_console.py
   needs:
     - debian-13-riscv64-gcc-debug
 
