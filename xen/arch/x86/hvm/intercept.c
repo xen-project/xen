@@ -40,15 +40,15 @@ static bool cf_check hvm_mmio_accept(
     BUG_ON(handler->type != IOREQ_TYPE_COPY);
 
     if ( !handler->mmio.ops->check(current, first) )
-        return 0;
+        return false;
 
     /* Make sure the handler will accept the whole access. */
     last = ioreq_mmio_last_byte(p);
     if ( last != first &&
          !handler->mmio.ops->check(current, last) )
-        domain_crash(current->domain);
+        return false;
 
-    return 1;
+    return true;
 }
 
 static int cf_check hvm_mmio_read(
