@@ -300,6 +300,7 @@ F:	CHANGELOG.md
 Continuous Integration (CI)
 M:	Doug Goldstein <cardoe@cardoe.com>
 M:	Stefano Stabellini <sstabellini@kernel.org>
+R:	Baptiste Le Duc <baptiste.le-duc@vates.tech>
 W:	https://gitlab.com/xen-project/xen
 S:	Supported
 F:	.gitlab-ci.yml
