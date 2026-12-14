@@ -1677,6 +1677,40 @@ time_area_populate(void *map, struct vcpu *v)
     force_update_secondary_system_time(v, map);
 }
 
+/*
+ * Update the time area handle registered for the vCPU, and update the
+ * contents in the registered area.
+ *
+ * If targetting a remote vCPU:
+ *  - Pause the target to avoid racing with concurrent modifications, which
+ *    may require a continuation.
+ *  - The contents will be updated when the vCPU next schedules in.
+ */
+int update_vcpu_time_handle(struct vcpu *v,
+                            XEN_GUEST_HANDLE(vcpu_time_info_t) h)
+{
+    struct domain *d = v->domain;
+
+    if ( v != current )
+    {
+        if ( !spin_trylock(&d->hypercall_deadlock_mutex) )
+            return -ERESTART;
+
+        vcpu_pause(v);
+
+        spin_unlock(&d->hypercall_deadlock_mutex);
+    }
+
+    v->arch.time_info_guest = h;
+
+    if ( v != current )
+        vcpu_unpause(v);
+    else
+        force_update_vcpu_system_time(v);
+
+    return 0;
+}
+
 long do_vcpu_op(int cmd, unsigned int vcpuid, XEN_GUEST_HANDLE_PARAM(void) arg)
 {
     long rc = 0;
@@ -1707,11 +1741,10 @@ long do_vcpu_op(int cmd, unsigned int vcpuid, XEN_GUEST_HANDLE_PARAM(void) arg)
         if ( !guest_handle_okay(area.addr.h, 1) )
             break;
 
-        rc = 0;
-        v->arch.time_info_guest = area.addr.h;
-
-        force_update_vcpu_system_time(v);
-
+        rc = update_vcpu_time_handle(v, area.addr.h);
+        if ( rc == -ERESTART )
+            rc = hypercall_create_continuation(__HYPERVISOR_vcpu_op, "iih",
+                                               cmd, vcpuid, arg);
         break;
     }
 

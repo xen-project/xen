@@ -1942,7 +1942,8 @@ int map_guest_area(struct vcpu *v, paddr_t gaddr, unsigned int size,
             write_atomic(&vcpu_info(v, evtchn_pending_sel), ~0);
         vcpu_mark_events_pending(v);
 
-        force_update_vcpu_system_time(v);
+        if ( v == current )
+            force_update_vcpu_system_time(v);
     }
 
     if ( v != current )
