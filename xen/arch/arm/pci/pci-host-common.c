@@ -288,7 +288,7 @@ pci_host_common_probe(struct dt_device_node *dev,
     return bridge;
 
 err_child:
-    xfree(bridge->cfg);
+    pci_ecam_free(bridge->cfg);
 
 err_exit:
     xfree(bridge);
