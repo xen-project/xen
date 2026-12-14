@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 #include <xen/acpi.h>
+#include <xen/delay.h>
 #include <xen/device_tree.h>
 #include <xen/init.h>
 #include <xen/lib.h>
@@ -9,6 +10,7 @@
 
 #include <asm/cpufeature.h>
 #include <asm/csr.h>
+#include <asm/processor.h>
 
 unsigned long __ro_after_init cpu_khz; /* CPU clock frequency in kHz. */
 uint64_t __ro_after_init boot_clock_cycles;
@@ -27,6 +29,23 @@ s_time_t get_s_time(void)
     uint64_t ticks = get_cycles() - boot_clock_cycles;
 
     return ticks_to_ns(ticks);
+}
+
+void udelay(unsigned long usecs)
+{
+    cycles_t ticks, start;
+
+    /*
+     * ceil(usecs * cpu_khz / 1000), with cpu_khz split into MHz and the
+     * remaining kHz to keep the products small, as x86 does.
+     */
+    ticks = (cycles_t)usecs * (cpu_khz / 1000) +
+            DIV_ROUND_UP((cycles_t)usecs * (cpu_khz % 1000), 1000);
+    start = get_cycles();
+
+    do {
+        cpu_relax();
+    } while ( get_cycles() - start < ticks );
 }
 
 /* Set up the timer on the boot CPU (early init function) */
