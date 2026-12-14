@@ -399,7 +399,7 @@ dw_pcie_host_probe(struct dt_device_node *dev, const void *data,
     if ( !priv->atu_base )
     {
         printk(XENLOG_ERR "iATU ioremap failed\n");
-        return ERR_PTR(ENXIO);
+        return ERR_PTR(-ENXIO);
     }
 
     if ( !dt_property_read_u32(dev, "num-viewport", &priv->num_viewport) )
