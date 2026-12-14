@@ -2739,7 +2739,7 @@ static int __init arm_smmu_device_probe(struct platform_device *pdev)
 
 out_free:
 	arm_smmu_free_structures(smmu);
-	if (smmu->page1)
+	if (smmu->page1 && smmu->page1 != smmu->base)
 		iounmap(smmu->page1);
 	if (smmu->base)
 		iounmap(smmu->base);
