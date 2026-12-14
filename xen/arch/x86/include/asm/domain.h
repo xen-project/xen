@@ -700,6 +700,8 @@ bool update_secondary_system_time(struct vcpu *,
                                   struct vcpu_time_info *);
 void force_update_secondary_system_time(struct vcpu *,
                                         struct vcpu_time_info *);
+int update_vcpu_time_handle(struct vcpu *v,
+                            XEN_GUEST_HANDLE(vcpu_time_info_t) h);
 
 void vcpu_show_registers(const struct vcpu *);
 
