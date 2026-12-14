@@ -1481,7 +1481,8 @@ static int vgic_v3_its_init_virtual(struct domain *d, paddr_t guest_addr,
     spin_lock_init(&its->vcmd_lock);
     spin_lock_init(&its->its_lock);
 
-    register_mmio_handler(d, &vgic_its_mmio_handler, guest_addr, SZ_64K, its);
+    /* Domain cleanup also owns this ITS if doorbell setup fails. */
+    list_add_tail(&its->vits_list, &d->arch.vgic.vits_list);
 
     if ( is_iommu_enabled(its->d) )
     {
@@ -1503,8 +1504,7 @@ static int vgic_v3_its_init_virtual(struct domain *d, paddr_t guest_addr,
             return ret;
     }
 
-    /* Register the virtual ITS to be able to clean it up later. */
-    list_add_tail(&its->vits_list, &d->arch.vgic.vits_list);
+    register_mmio_handler(d, &vgic_its_mmio_handler, guest_addr, SZ_64K, its);
 
     return 0;
 }
