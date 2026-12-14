@@ -466,6 +466,9 @@ struct cpuinfo_arm {
 
 extern struct cpuinfo_arm system_cpuinfo;
 
+/* Number of PMU event counters (PMCR_EL0.N) of the boot CPU. */
+extern unsigned int pmu_num_cntrs;
+
 extern void identify_cpu(struct cpuinfo_arm *c);
 
 #ifdef CONFIG_ARM_64

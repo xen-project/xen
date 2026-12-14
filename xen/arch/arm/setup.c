@@ -59,6 +59,9 @@
  */
 struct cpuinfo_arm __read_mostly system_cpuinfo;
 
+/* Number of PMU event counters (PMCR_EL0.N) of the boot CPU. */
+unsigned int __ro_after_init pmu_num_cntrs;
+
 #ifdef CONFIG_ACPI
 bool __read_mostly acpi_disabled;
 #endif
@@ -435,6 +438,8 @@ void asmlinkage __init noreturn start_xen(unsigned long fdt_paddr)
 
     /* This should be done in a vpmu driver but we do not have one yet. */
     vpmu_is_available = cpu_has_pmu;
+    if ( vpmu_is_available )
+        pmu_num_cntrs = MASK_EXTR(READ_SYSREG(PMCR_EL0), PMCR_N_MASK);
 
     /*
      * The IOMMU subsystem must be initialized before P2M as we need

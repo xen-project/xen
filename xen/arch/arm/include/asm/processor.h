@@ -446,6 +446,9 @@
 #define HDCR_TPM        (_AC(1,U)<<6)           /* Trap Performance Monitors accesses */
 #define HDCR_TPMCR      (_AC(1,U)<<5)           /* Trap PMCR accesses */
 
+/* PMCR_EL0/PMCR Number of event counters field, bits [15:11] */
+#define PMCR_N_MASK     (_AC(0x1f,U) << 11)
+
 #define HSR_EC_SHIFT                26
 
 #define HSR_EC_UNKNOWN              0x00
