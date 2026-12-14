@@ -56,6 +56,7 @@ void sort(void *base, size_t num, size_t size,
     /* Pre-scale counters for performance. */
     size_t n = num * size, a = (num / 2) * size;
     const size_t lsbit = size & -size; /* Used to find parent */
+    unsigned int shift = 0;
 
     if ( !a ) /* num < 2 || size == 0 */
         return;
@@ -71,9 +72,18 @@ void sort(void *base, size_t num, size_t size,
     {
         size_t b, c, d;
 
-        if ( a )                 /* Building heap: sift down --a */
-            a -= size;
-        else if ( n > size )     /* Sorting: extract root to --n */
+        if ( a )                 /* Building heap: sift down a */
+            a -= size << shift;
+        else if ( n > 3 * size ) /* Sorting: extract two largest elements */
+        {
+            n -= size;
+            swap(base, base + n);
+            shift = cmp(base + size, base + 2 * size) <= 0;
+            a = size << shift;
+            n -= size;
+            swap(base + a, base + n);
+        }
+        else if ( n > size )     /* Sorting: extract root */
         {
             n -= size;
             swap(base, base + n);
