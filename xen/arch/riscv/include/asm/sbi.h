@@ -29,6 +29,7 @@
 
 #define SBI_EXT_BASE                    0x10
 #define SBI_EXT_RFENCE                  0x52464E43
+#define SBI_EXT_SRST                    0x53525354
 #define SBI_EXT_TIME                    0x54494D45
 
 /* SBI function IDs for BASE extension */
@@ -48,6 +49,15 @@
 #define SBI_EXT_RFENCE_REMOTE_HFENCE_GVMA_VMID  0x4
 #define SBI_EXT_RFENCE_REMOTE_HFENCE_VVMA       0x5
 #define SBI_EXT_RFENCE_REMOTE_HFENCE_VVMA_ASID  0x6
+
+/* SBI function IDs for SRST extension */
+#define SBI_EXT_SRST_RESET              0x0
+
+/* SBI SRST reset types */
+#define SBI_SRST_RESET_TYPE_COLD_REBOOT 0x1
+
+/* SBI SRST reset reasons */
+#define SBI_SRST_RESET_REASON_NONE      0x0
 
 /* SBI function IDs for TIME extension */
 #define SBI_EXT_TIME_SET_TIMER          0x0
@@ -83,6 +93,9 @@ struct sbiret sbi_ecall(unsigned long ext, unsigned long fid,
 void sbi_console_putchar(int ch);
 
 void sbi_shutdown(void);
+
+/* Returns only if SRST isn't available or the reset failed. */
+void sbi_system_reset(unsigned int type, unsigned int reason);
 
 /*
  * Check underlying SBI implementation has RFENCE

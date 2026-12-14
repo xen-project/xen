@@ -25,6 +25,7 @@
 #include <asm/time.h>
 
 static unsigned long __ro_after_init sbi_spec_version = SBI_SPEC_VERSION_DEFAULT;
+static bool __ro_after_init sbi_has_srst;
 
 struct sbiret sbi_ecall(unsigned long ext, unsigned long fid,
                         unsigned long arg0, unsigned long arg1,
@@ -80,6 +81,20 @@ void sbi_console_putchar(int ch)
 void sbi_shutdown(void)
 {
     sbi_ecall(SBI_EXT_0_1_SHUTDOWN, 0, 0, 0, 0, 0, 0, 0);
+}
+
+void sbi_system_reset(unsigned int type, unsigned int reason)
+{
+    struct sbiret ret;
+
+    if ( !sbi_has_srst )
+        return;
+
+    ret = sbi_ecall(SBI_EXT_SRST, SBI_EXT_SRST_RESET, type, reason,
+                    0, 0, 0, 0);
+
+    printk(XENLOG_ERR "SBI system reset failed (type %u, reason %u): %ld\n",
+           type, reason, ret.error);
 }
 
 static unsigned int sbi_major_version(void)
@@ -381,6 +396,12 @@ int __init sbi_init(void)
             set_xen_timer = sbi_set_timer_v02;
         else
             set_xen_timer = sbi_set_timer_v01;
+
+        if ( sbi_probe_extension(SBI_EXT_SRST) > 0 )
+        {
+            sbi_has_srst = true;
+            dprintk(XENLOG_INFO, "SBI v0.3 SRST extension detected\n");
+        }
     }
     else
         panic("Ooops. SBI spec version 0.1 detected. Need to add support");
