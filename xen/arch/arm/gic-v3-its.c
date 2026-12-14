@@ -494,8 +494,8 @@ static int its_map_baser(const struct host_its *its, void __iomem *basereg,
     uint64_t attr, reg;
     unsigned int entry_size = GITS_BASER_ENTRY_SIZE(regc);
     unsigned int pagesz = 2;    /* try 64K pages first, then go down. */
-    unsigned int nr_items;
-    unsigned int table_size;
+    unsigned long nr_items;
+    unsigned long table_size;
     unsigned int order;
     void *buffer;
     uint64_t cacheability = gicv3_mem_get_cacheability(its->quirk_flags);
@@ -533,9 +533,9 @@ retry:
     table_size = ROUNDUP(nr_items * entry_size,
                          BIT(BASER_PAGE_BITS(pagesz), UL));
     /* The BASE registers support at most 256 pages. */
-    table_size = min(table_size, 256U << BASER_PAGE_BITS(pagesz));
+    table_size = min(table_size, 256UL << BASER_PAGE_BITS(pagesz));
 
-    order = get_order_from_bytes(max(table_size, BIT(BASER_PAGE_BITS(pagesz), U)));
+    order = get_order_from_bytes(table_size);
     buffer = alloc_xenheap_pages(order, memflags);
     if ( !buffer )
         return -ENOMEM;
