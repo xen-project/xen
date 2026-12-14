@@ -94,7 +94,7 @@ void sort(void *base, size_t num, size_t size,
          * average, 3/4 worst-case.)
          */
         for ( b = a; c = 2 * b + size, (d = c + size) < n; )
-            b = cmp(base + c, base + d) >= 0 ? c : d;
+            b = cmp(base + c, base + d) > 0 ? c : d;
         if ( d == n )            /* Special case last leaf with no sibling */
             b = c;
 
