@@ -213,7 +213,7 @@ S:	Supported
 F:	tools/9pfsd/
 
 ACPI
-M:	Jan Beulich <jbeulich@suse.com>
+M:	Jan Beulich <jan@xenproject.org>
 S:	Supported
 F:	xen/arch/x86/acpi/
 F:	xen/drivers/acpi/
@@ -221,7 +221,7 @@ F:	xen/include/acpi/
 F:	tools/libacpi/
 
 AMD IOMMU
-M:	Jan Beulich <jbeulich@suse.com>
+M:	Jan Beulich <jan@xenproject.org>
 M:	Andrew Cooper <andrew.cooper3@citrix.com>
 M:	Roger Pau Monné <roger.pau@amd.com>
 R:	Jason Andryuk <jason.andryuk@amd.com>
@@ -230,7 +230,7 @@ S:	Supported
 F:	xen/drivers/passthrough/amd/
 
 AMD SVM
-M:	Jan Beulich <jbeulich@suse.com>
+M:	Jan Beulich <jan@xenproject.org>
 M:	Andrew Cooper <andrew.cooper3@citrix.com>
 M:	Roger Pau Monné <roger.pau@amd.com>
 R:	Jason Andryuk <jason.andryuk@amd.com>
@@ -330,7 +330,7 @@ F:	automation/scripts/eclair
 EFI
 M:	Daniel P. Smith <dpsmith@apertussolutions.com>
 M:	Marek Marczykowski-Górecki <marmarek@invisiblethingslab.com>
-R:	Jan Beulich <jbeulich@suse.com>
+R:	Jan Beulich <jan@xenproject.org>
 S:	Supported
 F:	xen/arch/x86/efi/
 F:	xen/arch/x86/include/asm/efi*.h
@@ -396,7 +396,7 @@ F:	xen/arch/x86/include/asm/tboot.h
 F:	xen/arch/x86/tboot.c
 
 IOMMU VENDOR INDEPENDENT CODE
-M:	Jan Beulich <jbeulich@suse.com>
+M:	Jan Beulich <jan@xenproject.org>
 R:	Roger Pau Monné <roger.pau@amd.com>
 S:	Supported
 F:	xen/drivers/passthrough/
@@ -484,7 +484,7 @@ S:	Supported
 T:	git https://xenbits.xenproject.org/git-http/ovmf.git
 
 POWER MANAGEMENT
-M:	Jan Beulich <jbeulich@suse.com>
+M:	Jan Beulich <jan@xenproject.org>
 S:	Supported
 F:	xen/arch/x86/acpi/
 X:	xen/arch/x86/acpi/boot.c
@@ -629,7 +629,7 @@ F:	stubdom/vtpmmgr/
 F:	docs/misc/vtpm-platforms.txt
 
 X86 ARCHITECTURE
-M:	Jan Beulich <jbeulich@suse.com>
+M:	Jan Beulich <jan@xenproject.org>
 M:	Andrew Cooper <andrew.cooper3@citrix.com>
 M:	Roger Pau Monné <roger.pau@amd.com>
 R:	Teddy Astie <teddy.astie@vates.tech>
@@ -661,7 +661,7 @@ F:	xen/arch/x86/mm/mem_sharing.c
 F:	tools/tests/mem-sharing/
 
 X86 SHADOW PAGETABLES
-M:	Jan Beulich <jbeulich@suse.com>
+M:	Jan Beulich <jan@xenproject.org>
 M:	Andrew Cooper <andrew.cooper3@citrix.com>
 R:	Tim Deegan <tim@xen.org>
 S:	Maintained
@@ -715,7 +715,7 @@ THE REST
 M:	Andrew Cooper <andrew.cooper3@citrix.com>
 M:	Anthony PERARD <anthony.perard@vates.tech>
 M:	Michal Orzel <michal.orzel@amd.com>
-M:	Jan Beulich <jbeulich@suse.com>
+M:	Jan Beulich <jan@xenproject.org>
 M:	Julien Grall <julien@xen.org>
 M:	Roger Pau Monné <roger.pau@amd.com>
 M:	Stefano Stabellini <sstabellini@kernel.org>
