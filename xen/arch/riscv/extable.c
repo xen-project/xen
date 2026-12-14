@@ -21,7 +21,7 @@ static inline unsigned long ex_fixup(const struct exception_table_entry *ex)
     return EX_FIELD(ex, fixup);
 }
 
-static void __init cf_check swap_ex(void *a, void *b)
+static void init_or_livepatch cf_check swap_ex(void *a, void *b)
 {
     struct exception_table_entry *x = a, *y = b, tmp;
     long delta = b - a;
