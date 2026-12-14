@@ -78,6 +78,10 @@ compat_vcpu_op(int cmd, unsigned int vcpuid, XEN_GUEST_HANDLE_PARAM(void) arg)
     {
         struct compat_vcpu_register_runstate_memory_area area;
 
+        rc = -EXDEV;
+        if ( v != current )
+            break;
+
         rc = -EFAULT;
         if ( copy_from_guest(&area.addr.p, arg, 1) )
             break;
