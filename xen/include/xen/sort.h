@@ -83,11 +83,6 @@ void sort(void *base, size_t num, size_t size,
             n -= size;
             swap(base + a, base + n);
         }
-        else if ( n > size )     /* Sorting: extract root */
-        {
-            n -= size;
-            swap(base, base + n);
-        }
         else                     /* Sort complete */
             break;
 
@@ -118,6 +113,11 @@ void sort(void *base, size_t num, size_t size,
             swap(base + b, base + c);
         }
     }
+
+    n -= size;
+    swap(base, base + n);
+    if ( n == size * 2 && cmp(base, base + size) > 0 )
+        swap(base, base + size);
 }
 
 #undef PARENT
