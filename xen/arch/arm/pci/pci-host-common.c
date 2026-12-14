@@ -243,7 +243,7 @@ pci_host_common_probe(struct dt_device_node *dev,
     int domain;
 
     if ( dt_device_for_passthrough(dev) )
-        return NULL;
+        return ERR_PTR(-ENODEV);
 
     bridge = pci_alloc_host_bridge();
     if ( !bridge )
