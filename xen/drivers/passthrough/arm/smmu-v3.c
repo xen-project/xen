@@ -2663,16 +2663,16 @@ static int __init arm_smmu_device_probe(struct platform_device *pdev)
 	 * the PMCG registers which are optional and currently not supported.
 	 */
 	smmu->base = ioremap_nocache(ioaddr, ARM_SMMU_REG_SZ);
-	if (IS_ERR(smmu->base)) {
-		ret = PTR_ERR(smmu->base);
+	if (!smmu->base) {
+		ret = -ENOMEM;
 		goto out_free_smmu;
 	}
 
 	if (iosize > SZ_64K) {
 		smmu->page1 = ioremap_nocache(ioaddr + SZ_64K,
 					       ARM_SMMU_REG_SZ);
-		if (IS_ERR(smmu->page1)) {
-			ret = PTR_ERR(smmu->page1);
+		if (!smmu->page1) {
+			ret = -ENOMEM;
 			goto out_free;
 		}
 	} else {
