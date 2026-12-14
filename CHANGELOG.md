@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
    terminator.
  - XENMEM_decrease_reservation no longer removes special pages; use
    XENMEM_remove_from_physmap.
+ - VCPUOP_register_{vcpu_time,runstate}_phys_area is no longer allowed against
+   remote vCPUs.
  - On Arm:
    - DesignWare PCIe host bridges use iATU window 0 for config space by
      default.  Use "pci-dw-legacy-cfg-atu" with hardware domain kernels
