@@ -15,7 +15,6 @@
 
 static const struct xsm_ops __initconst_cf_clobber dummy_ops = {
     .set_system_active             = xsm_set_system_active,
-    .security_domaininfo           = xsm_security_domaininfo,
 
 #define XSM_HOOK0(rtype, name) .name = xsm_ ## name,
 #define XSM_HOOK1(rtype, name, ...) XSM_HOOK0(rtype, name)
@@ -25,9 +24,6 @@ static const struct xsm_ops __initconst_cf_clobber dummy_ops = {
 #define XSM_HOOK5(rtype, name, ...) XSM_HOOK0(rtype, name)
 
 #include <xsm/hooks.h>
-
-    .alloc_security_domain         = xsm_alloc_security_domain,
-    .free_security_domain          = xsm_free_security_domain,
 
     .show_irq_sid                  = xsm_show_irq_sid,
 };
