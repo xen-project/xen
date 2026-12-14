@@ -2361,6 +2361,10 @@ long common_vcpu_op(int cmd, struct vcpu *v, XEN_GUEST_HANDLE_PARAM(void) arg)
         if ( 0 /* TODO: Dom's XENFEAT_runstate_phys_area setting */ )
             break;
 
+        rc = -EXDEV;
+        if ( v != current )
+            break;
+
         rc = -EFAULT;
         if ( copy_from_guest(&area.addr.p, arg, 1) )
             break;
