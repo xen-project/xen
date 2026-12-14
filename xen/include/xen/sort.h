@@ -41,6 +41,12 @@
  * This function does a heapsort on the given array. You may provide a
  * swap function optimized to your element type.
  *
+ * The comparison function must adhere to specific mathematical
+ * properties to ensure correct and stable sorting:
+ * - Antisymmetry: cmp(a, b) must return the opposite sign of cmp(b, a).
+ * - Transitivity: if cmp(a, b) <= 0 and cmp(b, c) <= 0, then
+ *   cmp(a, c) <= 0.
+ *
  * Sorting time is O(n log n) both on average and worst-case. While
  * quicksort is slightly faster on average, it suffers from exploitable
  * O(n*n) worst-case behavior and extra memory requirements that make
