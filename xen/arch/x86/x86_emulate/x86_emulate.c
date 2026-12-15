@@ -4391,7 +4391,8 @@ x86_emulate(
 
     case X86EMUL_OPC_EVEX_66(0x0f, 0x6b): /* vpackssdw [xyz]mm/mem,[xyz]mm,[xyz]mm{k} */
     case X86EMUL_OPC_EVEX_66(0x0f38, 0x2b): /* vpackusdw [xyz]mm/mem,[xyz]mm,[xyz]mm{k} */
-        generate_exception_if(evex.w || evex.brs, X86_EXC_UD);
+        vcpu_must_have(avx512bw);
+        generate_exception_if(evex.w, X86_EXC_UD);
         fault_suppression = false;
         goto avx512f_no_sae;
 
