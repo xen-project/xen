@@ -327,6 +327,7 @@ struct tss_page {
 DECLARE_PER_CPU(struct tss_page, tss_page);
 
 DECLARE_PER_CPU(root_pgentry_t *, root_pgt);
+DECLARE_PER_CPU(l3_pgentry_t *, perdom_l3t);
 
 /* vCPU of the currently loaded page-tables. */
 DECLARE_PER_CPU(struct vcpu *, pgtable_vcpu);
