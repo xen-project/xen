@@ -27,6 +27,16 @@
 
 #include <asm/imsic.h>
 
+/*
+ * Limits of the riscv,imsics DT properties, bounded by the width of the
+ * matching field of the APLIC {s,m}msiaddrcfgh register as defined in AIA spec.
+ */
+#define IMSIC_MAX_GUEST_INDEX_BITS  7
+#define IMSIC_MAX_GROUP_INDEX_BITS  7
+#define IMSIC_MAX_GROUP_INDEX_SHIFT 55
+#define IMSIC_MIN_GROUP_INDEX_SHIFT (IMSIC_MMIO_PAGE_SHIFT * 2)
+#define IMSIC_MAX_HART_INDEX_BITS   15
+
 #define IMSIC_HART_SIZE(guest_bits) (BIT(guest_bits, U) * IMSIC_MMIO_PAGE_SZ)
 
 struct imsic_mmios {
@@ -241,14 +251,21 @@ static int __init imsic_parse_node(const struct dt_device_node *node,
 
     xvfree(irq_range);
 
+    /* Every shift done with values within these limits fits in a long. */
+    BUILD_BUG_ON(IMSIC_MAX_GUEST_INDEX_BITS + IMSIC_MAX_HART_INDEX_BITS +
+                 IMSIC_MMIO_PAGE_SHIFT >= BITS_PER_LONG);
+    BUILD_BUG_ON(IMSIC_MAX_GROUP_INDEX_BITS + IMSIC_MAX_GROUP_INDEX_SHIFT >
+                 BITS_PER_LONG);
+
+    /* Find number of guest index bits */
     if ( !dt_property_read_u32(node, "riscv,guest-index-bits",
                                &imsic_cfg.guest_index_bits) )
         imsic_cfg.guest_index_bits = 0;
-    tmp = BITS_PER_LONG - IMSIC_MMIO_PAGE_SHIFT;
-    if ( tmp < imsic_cfg.guest_index_bits )
+
+    if ( imsic_cfg.guest_index_bits > IMSIC_MAX_GUEST_INDEX_BITS )
     {
-        printk(XENLOG_ERR "%s: guest index bits too big\n",
-               dt_node_name(node));
+        printk(XENLOG_ERR "%s: guest index bits too big; max %d\n",
+               dt_node_name(node), IMSIC_MAX_GUEST_INDEX_BITS);
         return -ENOENT;
     }
 
@@ -257,11 +274,11 @@ static int __init imsic_parse_node(const struct dt_device_node *node,
                                &imsic_cfg.hart_index_bits) )
         /* Assume default value */
         imsic_cfg.hart_index_bits = fls(*nr_parent_irqs - 1);
-    tmp -= imsic_cfg.guest_index_bits;
-    if ( tmp < imsic_cfg.hart_index_bits )
+
+    if ( imsic_cfg.hart_index_bits > IMSIC_MAX_HART_INDEX_BITS )
     {
-        printk(XENLOG_ERR "%s: HART index bits too big\n",
-               dt_node_name(node));
+        printk(XENLOG_ERR "%s: HART index bits too big; max %d\n",
+               dt_node_name(node), IMSIC_MAX_HART_INDEX_BITS);
         return -ENOENT;
     }
 
@@ -269,29 +286,40 @@ static int __init imsic_parse_node(const struct dt_device_node *node,
     if ( !dt_property_read_u32(node, "riscv,group-index-bits",
                                &imsic_cfg.group_index_bits) )
         imsic_cfg.group_index_bits = 0;
-    tmp -= imsic_cfg.hart_index_bits;
-    if ( tmp < imsic_cfg.group_index_bits )
+
+    if ( imsic_cfg.group_index_bits > IMSIC_MAX_GROUP_INDEX_BITS )
     {
-        printk(XENLOG_ERR "%s: group index bits too big\n",
-               dt_node_name(node));
+        printk(XENLOG_ERR "%s: group index bits too big; max %d\n",
+               dt_node_name(node), IMSIC_MAX_GROUP_INDEX_BITS);
         return -ENOENT;
     }
 
     /* Find first bit position of group index */
-    tmp = IMSIC_MMIO_PAGE_SHIFT * 2;
     if ( !dt_property_read_u32(node, "riscv,group-index-shift",
                                &imsic_cfg.group_index_shift) )
-        imsic_cfg.group_index_shift = tmp;
-    if ( imsic_cfg.group_index_shift < tmp )
+        imsic_cfg.group_index_shift = IMSIC_MIN_GROUP_INDEX_SHIFT;
+
+    /* APLIC encodes the group shift as HHXS = E - 24, hence the minimum. */
+    if ( imsic_cfg.group_index_shift < IMSIC_MIN_GROUP_INDEX_SHIFT ||
+         imsic_cfg.group_index_shift > IMSIC_MAX_GROUP_INDEX_SHIFT )
     {
-        printk(XENLOG_ERR "%s: group index shift too small\n",
-               dt_node_name(node));
+        printk(XENLOG_ERR
+               "%s: group index shift out of range; should be in [%d, %d]\n",
+               dt_node_name(node), IMSIC_MIN_GROUP_INDEX_SHIFT,
+               IMSIC_MAX_GROUP_INDEX_SHIFT);
         return -ENOENT;
     }
-    tmp = imsic_cfg.group_index_bits + imsic_cfg.group_index_shift - 1;
-    if ( tmp >= BITS_PER_LONG )
+
+    /*
+     * With groups, the group index has to sit above the HART index: E >= k + D
+     * in the terms of the AIA spec.
+     */
+    if ( imsic_cfg.group_index_bits &&
+         imsic_cfg.group_index_shift < imsic_cfg.guest_index_bits +
+                                       imsic_cfg.hart_index_bits +
+                                       IMSIC_MMIO_PAGE_SHIFT )
     {
-        printk(XENLOG_ERR "%s: group index shift too big\n",
+        printk(XENLOG_ERR "%s: group index shift overlaps HART index\n",
                dt_node_name(node));
         return -ENOENT;
     }
@@ -381,7 +409,7 @@ void cf_check vcpu_imsic_deinit(struct vcpu *v)
 int __init imsic_init(const struct dt_device_node *node)
 {
     int rc;
-    unsigned long reloff, hartid, nr_slots = 0;
+    unsigned long reloff, hartid, group_size, nr_slots = 0;
     unsigned int nr_parent_irqs, index, nr_handlers = 0;
     paddr_t base_addr;
     unsigned int nr_mmios;
@@ -412,13 +440,14 @@ int __init imsic_init(const struct dt_device_node *node)
         goto imsic_init_err;
     }
 
+    /* Address space of one group: BIT(hart_index_bits) hart slots. */
+    group_size = BIT(imsic_cfg.guest_index_bits +
+                     imsic_cfg.hart_index_bits +
+                     IMSIC_MMIO_PAGE_SHIFT, UL);
+
     /* Check MMIO register sets */
     for ( unsigned int i = 0; i < nr_mmios; i++ )
     {
-        /* Address space of one group: BIT(hart_index_bits) hart slots. */
-        unsigned long group_size = BIT(imsic_cfg.guest_index_bits +
-                                       imsic_cfg.hart_index_bits +
-                                       IMSIC_MMIO_PAGE_SHIFT, UL);
         unsigned long offset;
 
         rc = dt_device_get_address(node, i, &mmios[i].base_addr,
