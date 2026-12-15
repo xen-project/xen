@@ -1886,12 +1886,11 @@ void cf_check paravirt_ctxt_switch_from(struct vcpu *v)
 
 void cf_check paravirt_ctxt_switch_to(struct vcpu *v)
 {
-    root_pgentry_t *root_pgt = this_cpu(root_pgt);
+    l3_pgentry_t *perdom_l3t = this_cpu(perdom_l3t);
 
-    if ( root_pgt )
-        root_pgt[root_table_offset(PERDOMAIN_VIRT_START)] =
-            l4e_from_page(v->domain->arch.perdomain_l3_pg,
-                          __PAGE_HYPERVISOR_RW);
+    if ( perdom_l3t )
+        l3e_write(&perdom_l3t[l3_table_offset(GDT_LDT_VIRT_START)],
+                  v->domain->arch.pv.gdt_ldt_l3e);
 
     if ( unlikely(v->arch.dr7 & DR7_ACTIVE_MASK) )
         activate_debugregs(v);

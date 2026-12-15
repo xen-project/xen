@@ -371,6 +371,7 @@ extern idt_entry_t idt_table[];
 extern idt_entry_t *idt_tables[];
 
 DECLARE_PER_CPU(root_pgentry_t *, root_pgt);
+DECLARE_PER_CPU(l3_pgentry_t *, perdom_l3t);
 
 /* vCPU of the currently loaded page-tables. */
 DECLARE_PER_CPU(struct vcpu *, pgtable_vcpu);
