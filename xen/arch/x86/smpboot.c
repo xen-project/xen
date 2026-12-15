@@ -846,6 +846,14 @@ static int clone_mapping(const void *ptr, root_pgentry_t *rpt)
 
 DEFINE_PER_CPU(root_pgentry_t *, root_pgt);
 
+/*
+ * The L3 behind the per-domain slot of the CPU's root_pgt, which maps, of the
+ * per-domain area, only the GDT/LDT sub-area of the PV domain last switched
+ * to.  Mapped globally: the context switch updates it
+ * (paravirt_ctxt_switch_to()).
+ */
+DEFINE_PER_CPU(l3_pgentry_t *, perdom_l3t);
+
 static root_pgentry_t common_pgt;
 
 extern const char _stextentry[], _etextentry[];
@@ -854,6 +862,8 @@ int setup_cpu_root_pgt(unsigned int cpu)
 {
     root_pgentry_t *rpt;
     unsigned int off;
+    struct page_info *pg;
+    l3_pgentry_t *l3t;
     int rc;
 
     if ( !opt_xpti_hwdom && !opt_xpti_domu )
@@ -869,7 +879,27 @@ int setup_cpu_root_pgt(unsigned int cpu)
     rpt[root_table_offset(RO_MPT_VIRT_START)] =
         idle_pg_table[root_table_offset(RO_MPT_VIRT_START)];
     /* SH_LINEAR_PT inserted together with guest mappings. */
-    /* PERDOMAIN inserted during context switch. */
+
+    /*
+     * PERDOMAIN: an L3 of this CPU's own.  With this loaded, guest mode
+     * and the entry and exit paths use only the GDT/LDT sub-area of the
+     * per-domain area, whose entry is copied in at context switch.
+     */
+    pg = alloc_domheap_page(NULL, MEMF_node(cpu_to_node(cpu)));
+    if ( !pg )
+        return -ENOMEM;
+
+    l3t = __map_domain_page_global(pg);
+    if ( !l3t )
+    {
+        free_domheap_page(pg);
+        return -ENOMEM;
+    }
+
+    clear_page(l3t);
+    per_cpu(perdom_l3t, cpu) = l3t;
+    rpt[root_table_offset(PERDOMAIN_VIRT_START)] =
+        l4e_from_page(pg, __PAGE_HYPERVISOR_RW);
 
     /* One-time setup of common_pgt, which maps .text.entry and the stubs. */
     if ( unlikely(!root_get_intpte(common_pgt)) )
@@ -918,6 +948,20 @@ static void cleanup_cpu_root_pgt(unsigned int cpu)
         return;
 
     per_cpu(root_pgt, cpu) = NULL;
+
+    /*
+     * The per-domain L3 refers to a page-table it does not own, a PV domain's
+     * GDT/LDT L2: it goes alone.
+     */
+    if ( per_cpu(perdom_l3t, cpu) )
+    {
+        struct page_info *pg =
+            l4e_get_page(rpt[root_table_offset(PERDOMAIN_VIRT_START)]);
+
+        unmap_domain_page_global(per_cpu(perdom_l3t, cpu));
+        per_cpu(perdom_l3t, cpu) = NULL;
+        free_domheap_page(pg);
+    }
 
     for ( r = root_table_offset(DIRECTMAP_VIRT_START);
           r < root_table_offset(HYPERVISOR_VIRT_END); ++r )

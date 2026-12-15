@@ -340,6 +340,29 @@ int pv_vcpu_initialise(struct vcpu *v)
     if ( rc )
         return rc;
 
+    /*
+     * Record the domain's GDT/LDT entry for XPTI's page-tables: the first
+     * vCPU's GDT/LDT mapping, just created, sets it up, and it stays until
+     * the domain is destroyed.
+     */
+    if ( (opt_xpti_hwdom || opt_xpti_domu) &&
+         !l3e_get_intpte(d->arch.pv.gdt_ldt_l3e) )
+    {
+        const l3_pgentry_t *l3t = __map_domain_page(d->arch.perdomain_l3_pg);
+        l3_pgentry_t l3e = l3t[l3_table_offset(GDT_LDT_VIRT_START)];
+
+        unmap_domain_page(l3t);
+
+        if ( !(l3e_get_flags(l3e) & _PAGE_PRESENT) )
+        {
+            ASSERT_UNREACHABLE();
+            rc = -EINVAL;
+            goto done;
+        }
+
+        d->arch.pv.gdt_ldt_l3e = l3e;
+    }
+
     BUILD_BUG_ON(X86_NR_VECTORS * sizeof(*v->arch.pv.trap_ctxt) >
                  PAGE_SIZE);
     v->arch.pv.trap_ctxt = xzalloc_array(struct trap_info, X86_NR_VECTORS);
