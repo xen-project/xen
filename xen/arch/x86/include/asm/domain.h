@@ -286,6 +286,13 @@ struct pv_domain
 {
     l1_pgentry_t **gdt_ldt_l1tab;
 
+    /*
+     * When XPTI is enabled for any domain, the per-domain L3's entry for the
+     * GDT/LDT sub-area, which paravirt_ctxt_switch_to() copies into XPTI's
+     * per-CPU page-tables.
+     */
+    l3_pgentry_t gdt_ldt_l3e;
+
     atomic_t nr_l4_pages;
 
     /* Is a 32-bit PV guest? */
