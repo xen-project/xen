@@ -2737,6 +2737,11 @@ void ata_detect( )
           break;
         case ATA_TRANSLATION_LBA:
           spt = 63;
+          if (sectors_high || sectors_low > 63L * 255 * 1024) {
+            heads = 255;
+            cylinders = 1024;
+            break;
+          }
           sectors_low /= 63;
           heads = sectors_low / 1024;
           if (heads>128) heads = 255;
