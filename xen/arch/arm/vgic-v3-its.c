@@ -349,10 +349,13 @@ static int its_handle_clear(struct virt_its *its, uint64_t *cmdptr)
     if ( !read_itte(its, devid, eventid, &vcpu, &vlpi) )
         goto out_unlock;
 
+    if ( !is_lpi(vlpi) )
+        goto out_unlock;
+
     p = gicv3_its_get_event_pending_irq(its->d, its->doorbell_address,
                                         devid, eventid);
-    /* Protect against an invalid LPI number. */
-    if ( unlikely(!p) )
+    /* The event slot must be bound to this LPI. */
+    if ( unlikely(!p || p->irq != vlpi) )
         goto out_unlock;
 
     /*
