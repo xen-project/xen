@@ -206,6 +206,7 @@ void do_IRQ(struct cpu_user_regs *regs, unsigned int irq)
 {
     struct irq_desc *desc = irq_to_desc(irq);
     struct irqaction *action;
+    const struct cpu_user_regs *old_regs = set_irq_regs(regs);
 
     irq_enter();
 
@@ -250,6 +251,7 @@ void do_IRQ(struct cpu_user_regs *regs, unsigned int irq)
 
     spin_unlock(&desc->lock);
     irq_exit();
+    set_irq_regs(old_regs);
 }
 
 static struct irq_guest *irq_get_guest_info(struct irq_desc *desc)
