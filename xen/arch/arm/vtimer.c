@@ -167,6 +167,28 @@ void virt_timer_restore(struct vcpu *v)
     WRITE_SYSREG(v->arch.virt_timer.ctl, CNTV_CTL_EL0);
 }
 
+/**
+ * phys_timer_update_irq() - Refresh the physical timer virtual line level
+ * @v: The vCPU owning the physical timer.
+ *
+ * The level only exists in the emulated timer. If the guest writes a CNTP_*
+ * register, the virtual line has to be updated, and the IRQ queued if it
+ * goes high.
+ */
+static void phys_timer_update_irq(struct vcpu *v)
+{
+    register_t ptimer_ctl = v->arch.phys_timer.ctl;
+
+    if ( !IS_ENABLED(CONFIG_NEW_VGIC) )
+        return;
+
+    /* Filter for the three bits that determine the status of the timer */
+    ptimer_ctl &= (CNTx_CTL_ENABLE | CNTx_CTL_PENDING | CNTx_CTL_MASK);
+
+    vgic_inject_irq(v->domain, v, v->arch.phys_timer.irq,
+                    ptimer_ctl == (CNTx_CTL_ENABLE | CNTx_CTL_PENDING));
+}
+
 static bool vtimer_cntp_ctl(struct cpu_user_regs *regs, register_t *r,
                             bool read)
 {
@@ -199,6 +221,8 @@ static bool vtimer_cntp_ctl(struct cpu_user_regs *regs, register_t *r,
         }
         else
             stop_timer(&v->arch.phys_timer.timer);
+
+        phys_timer_update_irq(v);
     }
     return true;
 }
@@ -233,6 +257,8 @@ static bool vtimer_cntp_tval(struct cpu_user_regs *regs, register_t *r,
                       ? ticks_to_ns(v->arch.phys_timer.cval - boot_count) : 0;
             set_timer(&v->arch.phys_timer.timer, expires);
         }
+
+        phys_timer_update_irq(v);
     }
     return true;
 }
@@ -264,6 +290,8 @@ static bool vtimer_cntp_cval(struct cpu_user_regs *regs, uint64_t *r,
                       ? ticks_to_ns(v->arch.phys_timer.cval - boot_count) : 0;
             set_timer(&v->arch.phys_timer.timer, expires);
         }
+
+        phys_timer_update_irq(v);
     }
     return true;
 }
@@ -373,11 +401,11 @@ static void vtimer_update_irq(struct vcpu *v, struct vtimer *vtimer,
 }
 
 /**
- * vtimer_update_irqs() - update the virtual timers' IRQ lines after a guest run
+ * vtimer_update_irqs() - update the virtual timer's IRQ line after a guest run
  * @vcpu: The VCPU to sync the timer state
  *
- * After returning from a guest, update the state of the timers' virtual
- * interrupt lines, to model the level triggered interrupts correctly.
+ * After returning from a guest, update the state of the virtual timer's
+ * interrupt line, to model the level triggered interrupt correctly.
  * If the guest has handled a timer interrupt, the virtual interrupt line
  * needs to be lowered explicitly. vgic_inject_irq() takes care of that.
  */
@@ -396,9 +424,6 @@ void vtimer_update_irqs(struct vcpu *v)
      */
     vtimer_update_irq(v, &v->arch.virt_timer,
                       READ_SYSREG(CNTV_CTL_EL0) & ~CNTx_CTL_MASK);
-
-    /* For the physical timer we rely on our emulated state. */
-    vtimer_update_irq(v, &v->arch.phys_timer, v->arch.phys_timer.ctl);
 }
 
 /*
