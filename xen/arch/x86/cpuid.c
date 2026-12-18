@@ -470,13 +470,14 @@ void guest_cpuid(const struct vcpu *v, uint32_t leaf,
         {
         case 0:
             if ( p->basic.xsave )
-                res->b = xstate_uncompressed_size(v->arch.xcr0);
+                res->b = xstate_uncompressed_size(
+                    v->arch.xcr0 ?: XSTATE_FP_SSE);
             break;
 
         case 1:
             if ( p->xstate.xsavec )
-                res->b = xstate_compressed_size(v->arch.xcr0 |
-                                                v->arch.msrs->xss.raw);
+                res->b = xstate_compressed_size(
+                    (v->arch.xcr0 ?: XSTATE_FP_SSE) | v->arch.msrs->xss.raw);
             break;
         }
         break;
