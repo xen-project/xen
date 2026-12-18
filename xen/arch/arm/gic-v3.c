@@ -917,6 +917,16 @@ static int gicv3_populate_rdist(void)
     for ( i = 0; i < gicv3.rdist_count; i++ )
     {
         void __iomem *ptr = gicv3.rdist_regions[i].map_base;
+        paddr_t remaining = gicv3.rdist_regions[i].size;
+
+        /* The RD and SGI frames must both fit in the mapping. */
+        if ( remaining < SZ_128K )
+        {
+            printk(XENLOG_ERR
+                   "GICv3: Redistributor region @%#"PRIpaddr" size %#"PRIpaddr" too small\n",
+                   gicv3.rdist_regions[i].base, remaining);
+            continue;
+        }
 
         reg = readl_relaxed(ptr + GICR_PIDR2) & GIC_PIDR2_ARCH_MASK;
         if ( reg != GIC_PIDR2_ARCH_GICv3 && reg != GIC_PIDR2_ARCH_GICv4 )
@@ -927,7 +937,11 @@ static int gicv3_populate_rdist(void)
             break;
         }
 
-        do {
+        for ( ; ; )
+        {
+            unsigned int min_stride;
+            uint64_t stride = gicv3.rdist_stride;
+
             typer = readq_relaxed_non_atomic(ptr + GICR_TYPER);
 
             if ( (typer >> 32) == aff )
@@ -969,19 +983,36 @@ static int gicv3_populate_rdist(void)
                 return 0;
             }
 
-            if ( gicv3.rdist_regions[i].single_rdist )
+            if ( gicv3.rdist_regions[i].single_rdist ||
+                 (typer & GICR_TYPER_LAST) )
                 break;
 
-            if ( gicv3.rdist_stride )
-                ptr += gicv3.rdist_stride;
-            else
+            min_stride = SZ_64K * 2; /* RD_base + SGI_base */
+            if ( typer & GICR_TYPER_VLPIS )
+                min_stride += SZ_64K * 2; /* VLPI_base + reserved page */
+
+            if ( !stride )
+                stride = min_stride;
+            else if ( stride < min_stride )
             {
-                ptr += SZ_64K * 2; /* Skip RD_base + SGI_base */
-                if ( typer & GICR_TYPER_VLPIS )
-                    ptr += SZ_64K * 2; /* Skip VLPI_base + reserved page */
+                printk(XENLOG_ERR
+                       "GICv3: Redistributor stride %#"PRIx64" smaller than frame size %#x\n",
+                       stride, min_stride);
+                break;
             }
 
-        } while ( !(typer & GICR_TYPER_LAST) );
+            if ( stride > remaining - SZ_128K )
+            {
+                printk(XENLOG_ERR
+                       "GICv3: Redistributor region @%#"PRIpaddr" size %#"PRIpaddr" ended before GICR_TYPER.Last\n",
+                       gicv3.rdist_regions[i].base,
+                       gicv3.rdist_regions[i].size);
+                break;
+            }
+
+            remaining -= stride;
+            ptr += stride;
+        }
     }
 
     dprintk(XENLOG_ERR, "GICv3: CPU%d: mpidr 0x%"PRIregister" has no re-distributor!\n",
