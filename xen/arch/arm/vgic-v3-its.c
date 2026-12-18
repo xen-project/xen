@@ -476,7 +476,8 @@ static int its_handle_inv(struct virt_its *its, uint64_t *cmdptr)
 
     p = gicv3_its_get_event_pending_irq(d, its->doorbell_address,
                                         devid, eventid);
-    if ( unlikely(!p) )
+    /* The event slot must be bound to this LPI. */
+    if ( unlikely(!p || p->irq != vlpi) )
         goto out_unlock_its;
 
     spin_lock_irqsave(&vcpu->arch.vgic.lock, flags);
