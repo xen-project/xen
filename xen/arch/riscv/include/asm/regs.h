@@ -4,15 +4,16 @@
 
 #ifndef __ASSEMBLER__
 
-#include <xen/bug.h>
+#include <xen/types.h>
+
+#include <asm/processor.h>
+#include <asm/riscv_encoding.h>
 
 #define hyp_mode(r)     (0)
 
-struct cpu_user_regs;
-
 static inline bool guest_mode(const struct cpu_user_regs *r)
 {
-    BUG_ON("unimplemented");
+    return r->hstatus & HSTATUS_SPV;
 }
 
 #endif /* __ASSEMBLER__ */
