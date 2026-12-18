@@ -86,6 +86,8 @@ static void __init imx_uart_init_postirq(struct serial_port *port)
     ucr1 = imx_uart_read(uart, UCR1);
     ucr1 |= UCR1_RRDYEN;
     imx_uart_write(uart, UCR1, ucr1);
+
+    serial_async_transmit(port);
 }
 
 static int imx_uart_tx_ready(struct serial_port *port)
