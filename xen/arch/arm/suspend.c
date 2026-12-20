@@ -181,7 +181,7 @@ static void system_suspend(void *data)
     else
         printk(XENLOG_INFO "Xen resumed\n");
 
-    domain_resume(d);
+    BUG_ON(domain_resume(d));
 }
 
 static DECLARE_TASKLET(system_suspend_tasklet, system_suspend, NULL);

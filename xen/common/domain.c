@@ -1431,9 +1431,10 @@ int domain_shutdown(struct domain *d, u8 reason)
     return 0;
 }
 
-void domain_resume(struct domain *d)
+static int domain_leave_shutdown_state(struct domain *d, bool resume)
 {
     struct vcpu *v;
+    int rc = 0;
 
     /*
      * Some code paths assume that shutdown status does not get reset under
@@ -1443,9 +1444,16 @@ void domain_resume(struct domain *d)
 
     spin_lock(&d->shutdown_lock);
 
+    if ( resume && !domain_shutdown_completed(d) )
+    {
+        rc = -EINVAL;
+        goto out_unlock;
+    }
+
     d->shutdown_state = DOMSHUTDOWN_none;
 
-    arch_domain_resume(d);
+    if ( resume )
+        arch_domain_resume(d);
 
     d->shutdown_code = SHUTDOWN_CODE_INVALID;
 
@@ -1456,9 +1464,17 @@ void domain_resume(struct domain *d)
         v->paused_for_shutdown = 0;
     }
 
+ out_unlock:
     spin_unlock(&d->shutdown_lock);
 
     domain_unpause(d);
+
+    return rc;
+}
+
+int domain_resume(struct domain *d)
+{
+    return domain_leave_shutdown_state(d, true);
 }
 
 int vcpu_start_shutdown_deferral(struct vcpu *v)
@@ -1813,7 +1829,7 @@ int domain_soft_reset(struct domain *d, bool resuming)
 
     rc = arch_domain_soft_reset(d);
     if ( !rc )
-        domain_resume(d);
+        rc = domain_leave_shutdown_state(d, false);
     else
         domain_crash(d);
 
