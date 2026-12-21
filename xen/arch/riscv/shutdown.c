@@ -7,6 +7,13 @@
 
 void machine_halt(void)
 {
+    /* Flush pending console output and make later printk() synchronous. */
+    console_start_sync();
+
+    sbi_system_reset(SBI_SRST_RESET_TYPE_SHUTDOWN,
+                     SBI_SRST_RESET_REASON_NONE);
+
+    /* Fall back to the legacy call if SRST isn't supported or failed. */
     sbi_shutdown();
 
     /* TODO: Cope with sbi_shutdown() not being implemented. */

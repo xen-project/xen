@@ -54,6 +54,7 @@
 #define SBI_EXT_SRST_RESET              0x0
 
 /* SBI SRST reset types */
+#define SBI_SRST_RESET_TYPE_SHUTDOWN    0x0
 #define SBI_SRST_RESET_TYPE_COLD_REBOOT 0x1
 
 /* SBI SRST reset reasons */
