@@ -151,6 +151,7 @@ void gic_route_irq_to_xen(struct irq_desc *desc, unsigned int priority)
 int gic_route_irq_to_guest(struct domain *d, unsigned int virq,
                            struct irq_desc *desc, unsigned int priority)
 {
+    hw_irq_controller *old_handler = desc->handler;
     int ret;
 
     ASSERT(spin_is_locked(&desc->lock));
@@ -158,11 +159,20 @@ int gic_route_irq_to_guest(struct domain *d, unsigned int virq,
     ASSERT(vgic_is_spi(d, virq));
     ASSERT(!is_lpi(virq));
 
+    /*
+     * Set desc->handler before connecting the IRQ to vGIC so concurrent
+     * vGIC paths (e.g. irq_set_affinity() under vGIC locks) never see
+     * no_irq_type.
+     */
+    desc->handler = gic_hw_ops->gic_guest_irq_type;
+
     ret = vgic_connect_hw_irq(d, NULL, virq, desc, true);
     if ( ret )
+    {
+        desc->handler = old_handler;
         return ret;
+    }
 
-    desc->handler = gic_hw_ops->gic_guest_irq_type;
     set_bit(_IRQ_GUEST, &desc->status);
 
     if ( !irq_type_set_by_domain(d) )
