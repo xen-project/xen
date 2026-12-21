@@ -718,7 +718,7 @@ static int evtchn_bind_pirq(evtchn_bind_pirq_t *bind)
 
     info->evtchn = port;
     rc = (!is_hvm_domain(d)
-          ? pirq_guest_bind(v, info,
+          ? pirq_guest_bind(d, v, info,
                             !!(bind->flags & BIND_PIRQ__WILL_SHARE))
           : 0);
     if ( rc != 0 )
