@@ -104,6 +104,32 @@ int main(int argc, char **argv)
             .compress = false,
 #endif
         },
+        /* PDX region of the first range crosses into the next table index. */
+        {
+            .ranges = {
+                { .start = (1UL << MAX_ORDER) * 1,
+                  .end   = (1UL << MAX_ORDER) * 4 },
+                { .start = (1UL << MAX_ORDER) * 5,
+                  .end   = (1UL << MAX_ORDER) * 6 },
+            },
+#ifdef CONFIG_PDX_OFFSET_COMPRESSION
+            .compress = true,
+#else
+            .compress = false,
+#endif
+        },
+        /* PDX region of the first range overlaps the next index's range. */
+        {
+            .ranges = {
+                { .start = (1UL << MAX_ORDER) * 1,
+                  .end   = (1UL << MAX_ORDER) * 2 },
+                { .start = (1UL << MAX_ORDER) * 4,
+                  .end   = (1UL << MAX_ORDER) * 7 },
+                { .start = (1UL << MAX_ORDER) * 32,
+                  .end   = (1UL << MAX_ORDER) * 33 },
+            },
+            .compress = true,
+        },
         /* PDX compression, 2 ranges covered by the lower mask. */
         {
             .ranges = {
@@ -259,6 +285,7 @@ int main(int argc, char **argv)
         {
             unsigned long start = tests[i].ranges[j].start;
             unsigned long end = tests[i].ranges[j].end;
+            unsigned long size;
 
             if ( !start && !end )
                 break;
@@ -299,6 +326,37 @@ int main(int argc, char **argv)
                 printf(" PFN %#lx -> PDX %#lx -> PFN %#lx\n",
                        end - 1, pfn_to_pdx(end - 1),
                        pdx_to_pfn(pfn_to_pdx(end - 1)));
+                print_ranges(tests[i].ranges);
+                ret_code = EXIT_FAILURE;
+            }
+
+            if ( !pdx_is_region_compressible(pfn_to_paddr(start),
+                                             end - start) )
+            {
+                printf("[%#lx, %#lx) should be compressible\n", start, end);
+                print_ranges(tests[i].ranges);
+                ret_code = EXIT_FAILURE;
+            }
+
+            /*
+             * Check regions of increasing size that start at the range.  A
+             * compressible one is contiguous in PDX space up to its last page.
+             */
+            for ( size = 1UL << MAX_ORDER; size && start + size > start;
+                  size <<= 1 )
+            {
+                unsigned long last = start + size - 1;
+
+                if ( !pdx_is_region_compressible(pfn_to_paddr(start), size) )
+                    break;
+
+                if ( pdx_is_region_compressible(pfn_to_paddr(last), 1) &&
+                     last == pdx_to_pfn(pfn_to_pdx(last)) &&
+                     pfn_to_pdx(last) - pfn_to_pdx(start) == size - 1 )
+                    continue;
+
+                printf("[%#lx, %#lx] wrongly reported compressible\n",
+                       start, last);
                 print_ranges(tests[i].ranges);
                 ret_code = EXIT_FAILURE;
             }

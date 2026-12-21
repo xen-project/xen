@@ -329,7 +329,8 @@ bool pdx_is_region_compressible(paddr_t base, unsigned long npages)
     unsigned long last = pfn + (npages ?: 1) - 1;
 
     return pfn >= pfn_base &&
-           last < pfn_base + pdx_region_size;
+           last < pfn_base + pdx_region_size &&
+           pfn_base == pfn_bases[PFN_TBL_IDX(last)];
 }
 
 static int __init cf_check cmp_node(const void *a, const void *b)
