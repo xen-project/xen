@@ -380,6 +380,9 @@ void domain_vgic_free(struct domain *d)
     int i;
     int ret;
 
+    if ( !d->arch.vgic.pending_irqs )
+        goto out;
+
     for ( i = NR_LOCAL_IRQS; i < vgic_num_alloc_irqs(d); i++ )
     {
         struct pending_irq *p;
@@ -396,6 +399,7 @@ void domain_vgic_free(struct domain *d)
         }
     }
 
+ out:
     if ( d->arch.vgic.handler )
         d->arch.vgic.handler->domain_free(d);
     xfree(d->arch.vgic.shared_irqs);
