@@ -278,9 +278,6 @@ int main(int argc, char **argv)
             continue;
         }
 
-        if ( !tests[i].compress )
-            continue;
-
         for ( j = 0; j < ARRAY_SIZE(tests[i].ranges); j++ )
         {
             unsigned long start = tests[i].ranges[j].start;
