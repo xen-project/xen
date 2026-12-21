@@ -30,11 +30,15 @@ typedef unsigned char dbgbyte_t;
 static mfn_t
 dbg_hvm_va2mfn(dbgva_t vaddr, struct domain *dp, int toaddr, gfn_t *gfn)
 {
+    struct vcpu *v = domain_vcpu(dp, 0);
     mfn_t mfn;
     uint32_t pfec = PFEC_page_present;
     p2m_type_t gfntype;
 
-    *gfn = _gfn(paging_gva_to_gfn(dp->vcpu[0], vaddr, &pfec));
+    if ( !v )
+        return INVALID_MFN;
+
+    *gfn = _gfn(paging_gva_to_gfn(v, vaddr, &pfec));
     if ( gfn_eq(*gfn, INVALID_GFN) )
         return INVALID_MFN;
 
@@ -65,17 +69,27 @@ dbg_hvm_va2mfn(dbgva_t vaddr, struct domain *dp, int toaddr, gfn_t *gfn)
  * Returns: mfn for the given (pv guest) vaddr 
  */
 static mfn_t
-dbg_pv_va2mfn(dbgva_t vaddr, struct domain *dp, uint64_t pgd3val)
+dbg_pv_va2mfn(dbgva_t vaddr, const struct vcpu *v, uint64_t pgd3val)
 {
     l4_pgentry_t l4e, *l4t;
     l3_pgentry_t l3e, *l3t;
     l2_pgentry_t l2e, *l2t;
     l1_pgentry_t l1e, *l1t;
-    unsigned long cr3 = (pgd3val ? pgd3val : dp->vcpu[0]->arch.cr3);
-    mfn_t mfn = maddr_to_mfn(cr3_pa(cr3));
+    mfn_t mfn;
 
     if ( pgd3val == 0 )
     {
+        unsigned long cr3;
+
+        if ( !v )
+            return INVALID_MFN;
+
+        cr3 = ACCESS_ONCE(v->arch.cr3);
+        if ( !cr3 )
+            return INVALID_MFN;
+
+        mfn = maddr_to_mfn(cr3_pa(cr3));
+
         l4t = map_domain_page(mfn);
         l4e = l4t[l4_table_offset(vaddr)];
         unmap_domain_page(l4t);
@@ -91,6 +105,8 @@ dbg_pv_va2mfn(dbgva_t vaddr, struct domain *dp, uint64_t pgd3val)
              (l3e_get_flags(l3e) & _PAGE_PSE) )
             return INVALID_MFN;
     }
+    else
+        mfn = maddr_to_mfn(cr3_pa(pgd3val));
 
     l2t = map_domain_page(mfn);
     l2e = l2t[l2_table_offset(vaddr)];
@@ -125,7 +141,7 @@ static unsigned int dbg_rw_guest_mem(struct domain *dp, unsigned long addr,
 
         mfn = (is_hvm_domain(dp)
                ? dbg_hvm_va2mfn(addr, dp, toaddr, &gfn)
-               : dbg_pv_va2mfn(addr, dp, pgd3));
+               : dbg_pv_va2mfn(addr, domain_vcpu(dp, 0), pgd3));
         if ( mfn_eq(mfn, INVALID_MFN) )
             break;
 
