@@ -61,7 +61,6 @@ typedef enum xsm_default xsm_default_t;
  * !!! WARNING !!!
  */
 struct xsm_ops {
-    int (*set_system_active)(void);
 
 #define XSM_HOOK0(rtype, name) rtype (*name)(void);
 #define XSM_HOOK1(rtype, name, type1) \
@@ -77,7 +76,6 @@ struct xsm_ops {
 
 #include "hooks.h"
 
-    char *(*show_irq_sid)(int irq);
 };
 
 #ifdef CONFIG_XSM
@@ -85,11 +83,6 @@ struct xsm_ops {
 extern struct xsm_ops xsm_ops;
 
 #ifndef XSM_NO_WRAPPERS
-
-static inline int xsm_set_system_active(void)
-{
-    return alternative_call(xsm_ops.set_system_active);
-}
 
 #define XSM_ALT_void      alternative_vcall
 #define XSM_ALT_int       return alternative_call
@@ -137,11 +130,6 @@ static inline rtype xsm_ ## name( \
 }
 
 #include "hooks.h"
-
-static inline char *xsm_show_irq_sid(int irq)
-{
-    return alternative_call(xsm_ops.show_irq_sid, irq);
-}
 
 #endif /* XSM_NO_WRAPPERS */
 
