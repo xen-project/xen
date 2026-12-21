@@ -139,10 +139,11 @@ int domain_vgic_init(struct domain *d, unsigned int nr_spis)
     if ( nr_spis > (1020 - NR_LOCAL_IRQS) )
         return -EINVAL;
 
-    dist->nr_spis = nr_spis;
     dist->spis = xzalloc_array(struct vgic_irq, nr_spis);
     if ( !dist->spis )
         return  -ENOMEM;
+
+    dist->nr_spis = nr_spis;
 
     /*
      * In the following code we do not take the irq struct lock since
