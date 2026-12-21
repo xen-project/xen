@@ -114,6 +114,8 @@ static void vgic_store_irouter(struct domain *d, struct vgic_irq_rank *rank,
     struct vcpu *new_vcpu, *old_vcpu;
     unsigned int offset;
 
+    ASSERT(spin_is_locked(&rank->lock));
+
     /*
      * The IROUTER0-31, used for SGIs/PPIs, are reserved and should
      * never call this function.

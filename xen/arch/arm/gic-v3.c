@@ -1499,25 +1499,32 @@ static void gicv3_irq_set_affinity(struct irq_desc *desc, const cpumask_t *mask)
     unsigned int cpu;
     uint64_t affinity;
     void __iomem *addr;
+    unsigned long flags;
+
+    ASSERT(!cpumask_empty(mask));
 
     if ( desc->irq < NR_GIC_LOCAL_IRQS )
+    {
+        /* Local IRQ descriptors are per-CPU. */
+        ASSERT(spin_is_locked(&desc->lock));
+        cpumask_copy(desc->affinity, mask);
         return;
+    }
 
     addr = get_addr_by_offset(desc, GICD_IROUTER);
     if ( addr == NULL )
         return;
 
-    ASSERT(!cpumask_empty(mask));
-
-    spin_lock(&gicv3.lock);
+    spin_lock_irqsave(&gicv3.lock, flags);
 
     cpu = gicv3_get_cpu_from_mask(mask);
     affinity = gicv3_mpidr_to_affinity(cpu);
     /* Make sure we don't broadcast the interrupt */
     affinity &= ~GICD_IROUTER_SPI_MODE_ANY;
     writeq_relaxed_non_atomic(affinity, addr);
+    cpumask_copy(desc->affinity, mask);
 
-    spin_unlock(&gicv3.lock);
+    spin_unlock_irqrestore(&gicv3.lock, flags);
 }
 
 static int gicv3_make_hwdom_dt_node(const struct domain *d,

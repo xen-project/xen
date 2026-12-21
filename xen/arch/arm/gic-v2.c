@@ -666,17 +666,19 @@ static void gicv2_guest_irq_end(struct irq_desc *desc)
 static void gicv2_irq_set_affinity(struct irq_desc *desc, const cpumask_t *cpu_mask)
 {
     unsigned int mask;
+    unsigned long flags;
 
     ASSERT(!cpumask_empty(cpu_mask));
 
-    spin_lock(&gicv2.lock);
+    spin_lock_irqsave(&gicv2.lock, flags);
 
     mask = gicv2_cpu_mask(cpu_mask);
 
     /* Set target CPU mask (RAZ/WI on uniprocessor) */
     writeb_gicd(mask, GICD_ITARGETSR + desc->irq);
+    cpumask_copy(desc->affinity, cpu_mask);
 
-    spin_unlock(&gicv2.lock);
+    spin_unlock_irqrestore(&gicv2.lock, flags);
 }
 
 static int gicv2_map_hwdom_extra_mappings(struct domain *d)

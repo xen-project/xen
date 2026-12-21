@@ -490,9 +490,7 @@ bool vgic_migrate_irq(struct vcpu *old, struct vcpu *new, unsigned int irq)
 
     if ( list_empty(&p->inflight) )
     {
-        spin_lock(&p->desc->lock);
         irq_set_affinity(p->desc, cpumask_of(new->processor));
-        spin_unlock(&p->desc->lock);
         spin_unlock_irqrestore(&old->arch.vgic.lock, flags);
         return true;
     }
@@ -500,9 +498,7 @@ bool vgic_migrate_irq(struct vcpu *old, struct vcpu *new, unsigned int irq)
     if ( !list_empty(&p->lr_queue) )
     {
         vgic_remove_irq_from_queues(old, p);
-        spin_lock(&p->desc->lock);
         irq_set_affinity(p->desc, cpumask_of(new->processor));
-        spin_unlock(&p->desc->lock);
         spin_unlock_irqrestore(&old->arch.vgic.lock, flags);
         vgic_inject_irq(new->domain, new, irq, true);
         return true;
@@ -539,18 +535,17 @@ void arch_move_irqs(struct vcpu *v)
     for ( i = NR_LOCAL_IRQS; i < vgic_num_alloc_irqs(d); i++ )
     {
         unsigned int virq = idx_to_virq(d, i);
+        struct vgic_irq_rank *rank = vgic_rank_irq(v, virq);
+
+        vgic_lock_rank(v, rank, flags);
 
         v_target = vgic_get_target_vcpu(v, virq);
         p = irq_to_pending(v_target, virq);
 
         if ( v_target == v && !test_bit(GIC_IRQ_GUEST_MIGRATING, &p->status) )
-        {
-            if ( !p->desc )
-                continue;
-            spin_lock_irqsave(&p->desc->lock, flags);
             irq_set_affinity(p->desc, cpu_mask);
-            spin_unlock_irqrestore(&p->desc->lock, flags);
-        }
+
+        vgic_unlock_rank(v, rank, flags);
     }
 }
 
