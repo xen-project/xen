@@ -100,7 +100,7 @@ SECTIONS
     } :text
 
     . = ALIGN(PAGE_SIZE);
-    DECL_SECTION(init.data) {
+    DECL_SECTION(.init.data) {
         *(.init.rodata)
         *(.init.rodata.*)
 
