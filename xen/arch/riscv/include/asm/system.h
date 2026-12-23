@@ -59,7 +59,6 @@ static inline void local_irq_disable(void)
 #define local_irq_save(x)                           \
 ({                                                  \
     x = csr_read_clear(CSR_SSTATUS, SSTATUS_SIE);   \
-    local_irq_disable();                            \
 })
 
 static inline void local_irq_restore(unsigned long flags)
