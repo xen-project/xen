@@ -1847,6 +1847,78 @@ int main(int argc, char **argv)
     else
         printf("skipped\n");
 
+    printf("%-40s", "Testing crc32w (%ecx),%esi...");
+    if ( cpu_has_sse4_2 )
+    {
+        instr[0] = 0x66; instr[1] = 0xf2; instr[2] = 0x0f;
+        instr[3] = 0x38; instr[4] = 0xf1; instr[5] = 0x31;
+
+        res[0]      = 0xfedcba98;
+        res[1]      = 0x12345678;
+        regs.ecx    = (unsigned long)res;
+        regs.esi    = 0x12345678;
+        regs.eflags = EFLAGS_MASK;
+        regs.eip    = (unsigned long)&instr[0];
+        rc = x86_emulate(&ctxt, &emulops);
+        if ( (rc != X86EMUL_OKAY) || regs.esi != 0xd52caa01 ||
+             res[0] != 0xfedcba98 || regs.eflags != EFLAGS_MASK ||
+             (regs.eip != (unsigned long)&instr[6]) )
+            goto fail;
+        printf("okay\n");
+
+        printf("%-40s", "Testing crc32l (%ecx),%esi...");
+        regs.esi    = 0x12345678;
+        regs.eip    = (unsigned long)&instr[1];
+        rc = x86_emulate(&ctxt, &emulops);
+        if ( (rc != X86EMUL_OKAY) || regs.esi != 0x6d926f8f ||
+             res[0] != 0xfedcba98 || regs.eflags != EFLAGS_MASK ||
+             (regs.eip != (unsigned long)&instr[6]) )
+            goto fail;
+        printf("okay\n");
+
+        printf("%-40s", "Testing crc32b (%ecx),%esi...");
+        instr[4]    = 0xf0;
+        /* Without REX, ModRM.reg == 6 must not be taken to mean %dh. */
+        regs.edx    = 0x11111111;
+        regs.esi    = 0x12345678;
+        regs.eip    = (unsigned long)&instr[1];
+        rc = x86_emulate(&ctxt, &emulops);
+        if ( (rc != X86EMUL_OKAY) || regs.esi != 0xe3229c4c ||
+             regs.edx != 0x11111111 ||
+             res[0] != 0xfedcba98 || regs.eflags != EFLAGS_MASK ||
+             (regs.eip != (unsigned long)&instr[6]) )
+            goto fail;
+        printf("okay\n");
+
+#ifdef __x86_64__
+        printf("%-40s", "Testing crc32b (%rcx),%rsi...");
+        instr[0]    = 0xf2;
+        instr[1]    = 0x48;
+        regs.rsi    = 0x8888777712345678UL;
+        regs.eip    = (unsigned long)&instr[0];
+        rc = x86_emulate(&ctxt, &emulops);
+        if ( (rc != X86EMUL_OKAY) || regs.rsi != 0xe3229c4c ||
+             res[0] != 0xfedcba98 || regs.eflags != EFLAGS_MASK ||
+             (regs.eip != (unsigned long)&instr[6]) )
+            goto fail;
+        printf("okay\n");
+
+        printf("%-40s", "Testing crc32q (%rcx),%rsi...");
+        instr[4]    = 0xf1;
+        regs.rsi    = 0x8888777712345678UL;
+        regs.eip    = (unsigned long)&instr[0];
+        rc = x86_emulate(&ctxt, &emulops);
+        if ( (rc != X86EMUL_OKAY) || regs.rsi != 0x10bd8161 ||
+             res[0] != 0xfedcba98 || res[1] != 0x12345678 ||
+             regs.eflags != EFLAGS_MASK ||
+             (regs.eip != (unsigned long)&instr[6]) )
+            goto fail;
+        printf("okay\n");
+#endif
+    }
+    else
+        printf("skipped\n");
+
     printf("%-40s", "Testing lar (null selector)...");
     instr[0] = 0x0f; instr[1] = 0x02; instr[2] = 0xc1;
     regs.eflags = 0x240;
