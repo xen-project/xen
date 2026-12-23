@@ -263,6 +263,23 @@ int main(int argc, char **argv)
             if ( !start && !end )
                 break;
 
+            if ( !pdx_is_region_compressible(pfn_to_paddr(start), 0) )
+            {
+                printf("Empty region at %#lx should be compressible\n", start);
+                print_ranges(tests[i].ranges);
+                ret_code = EXIT_FAILURE;
+            }
+
+            /* An empty region is handled as the page at its base. */
+            if ( pdx_is_region_compressible(pfn_to_paddr(end), 0) &&
+                 end != pdx_to_pfn(pfn_to_pdx(end)) )
+            {
+                printf("Empty region at %#lx wrongly reported compressible\n",
+                       end);
+                print_ranges(tests[i].ranges);
+                ret_code = EXIT_FAILURE;
+            }
+
             if ( !pdx_is_region_compressible(start << PAGE_SHIFT, 1) ||
                  !pdx_is_region_compressible((end - 1) << PAGE_SHIFT, 1) )
             {
