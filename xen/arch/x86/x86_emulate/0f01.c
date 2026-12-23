@@ -210,6 +210,7 @@ int x86emul_0f01(struct x86_emulate_state *s,
         break;
 
     case 0xf9: /* rdtscp */
+        vcpu_must_have(rdtscp);
         fail_if(ops->read_msr == NULL);
         if ( (rc = ops->read_msr(MSR_TSC_AUX,
                                  &msr_val, ctxt)) != X86EMUL_OKAY )
