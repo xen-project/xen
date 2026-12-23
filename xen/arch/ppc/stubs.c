@@ -108,7 +108,8 @@ struct pirq *alloc_pirq_struct(struct domain *d)
     BUG_ON("unimplemented");
 }
 
-int pirq_guest_bind(struct vcpu *v, struct pirq *pirq, int will_share)
+int pirq_guest_bind(struct domain *d, const struct vcpu *v, struct pirq *pirq,
+                    bool will_share)
 {
     BUG_ON("unimplemented");
 }

@@ -609,7 +609,8 @@ struct pirq *alloc_pirq_struct(struct domain *d)
  * which returns NULL, all callers try to lookup struct pirq first
  * which will fail.
  */
-int pirq_guest_bind(struct vcpu *v, struct pirq *pirq, int will_share)
+int pirq_guest_bind(struct domain *d, const struct vcpu *v, struct pirq *pirq,
+                    bool will_share)
 {
     BUG();
 }
