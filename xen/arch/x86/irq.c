@@ -1613,14 +1613,15 @@ int pirq_shared(struct domain *d, int pirq)
     return shared;
 }
 
-int pirq_guest_bind(struct vcpu *v, struct pirq *pirq, int will_share)
+int pirq_guest_bind(struct domain *d, const struct vcpu *v, struct pirq *pirq,
+                    bool will_share)
 {
     struct irq_desc         *desc;
     irq_guest_action_t *action, *newaction = NULL;
     unsigned int        max_nr_guests = will_share ? irq_max_guests : 1;
     int                 rc = 0;
 
-    WARN_ON(!rw_is_write_locked(&v->domain->event_lock));
+    WARN_ON(!rw_is_write_locked(&d->event_lock));
     BUG_ON(!local_irq_is_enabled());
 
  retry:
@@ -1637,7 +1638,7 @@ int pirq_guest_bind(struct vcpu *v, struct pirq *pirq, int will_share)
         {
             printk(XENLOG_G_INFO
                    "Cannot bind IRQ%d to dom%d. In use by '%s'.\n",
-                   pirq->pirq, v->domain->domain_id, desc->action->name);
+                   pirq->pirq, d->domain_id, desc->action->name);
             rc = -EBUSY;
             goto unlock_out;
         }
@@ -1652,7 +1653,7 @@ int pirq_guest_bind(struct vcpu *v, struct pirq *pirq, int will_share)
             xfree(newaction);
             printk(XENLOG_G_INFO
                    "Cannot bind IRQ%d to dom%d. Out of memory.\n",
-                   pirq->pirq, v->domain->domain_id);
+                   pirq->pirq, d->domain_id);
             return -ENOMEM;
         }
 
@@ -1676,7 +1677,7 @@ int pirq_guest_bind(struct vcpu *v, struct pirq *pirq, int will_share)
         {
             const cpumask_t *affinity = NULL;
 
-            if ( !opt_noirqbalance )
+            if ( !opt_noirqbalance && v )
                 affinity = cpumask_of(v->processor);
             else if ( !cpumask_intersects(desc->affinity, &cpu_online_map) )
             {
@@ -1696,7 +1697,7 @@ int pirq_guest_bind(struct vcpu *v, struct pirq *pirq, int will_share)
     else if ( !will_share || !action->shareable )
     {
         printk(XENLOG_G_INFO "Cannot bind IRQ%d to dom%d. %s.\n",
-               pirq->pirq, v->domain->domain_id,
+               pirq->pirq, d->domain_id,
                will_share ? "Others do not share"
                           : "Will not share with others");
         rc = -EBUSY;
@@ -1720,17 +1721,17 @@ int pirq_guest_bind(struct vcpu *v, struct pirq *pirq, int will_share)
         printk(XENLOG_G_INFO
                "Cannot bind IRQ%d to %pd: already at max share %u"
                " (increase with irq-max-guests= option)\n",
-               pirq->pirq, v->domain, irq_max_guests);
+               pirq->pirq, d, irq_max_guests);
         rc = -EBUSY;
         goto unlock_out;
     }
 
-    action->guest[action->nr_guests++] = v->domain;
+    action->guest[action->nr_guests++] = d;
 
     if ( action->ack_type != ACKTYPE_NONE )
-        set_pirq_eoi(v->domain, pirq->pirq);
+        set_pirq_eoi(d, pirq->pirq);
     else
-        clear_pirq_eoi(v->domain, pirq->pirq);
+        clear_pirq_eoi(d, pirq->pirq);
 
  unlock_out:
     spin_unlock_irq(&desc->lock);
