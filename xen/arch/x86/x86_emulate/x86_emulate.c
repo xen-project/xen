@@ -3191,6 +3191,9 @@ x86_emulate(
 
     case X86EMUL_OPC(0x0f, 0x0d): /* GrpP (prefetch) */
         generate_exception_if(ea.type != OP_MEM && _amd_like(cp), X86_EXC_UD);
+        if ( !_amd_like(cp) ||
+             (!mode_64bit() && !vcpu_has_lm() && !vcpu_has_3dnow()) )
+            vcpu_must_have(3dnow_prefetch); /* Intel: prefetchw */
         fallthrough;
     case X86EMUL_OPC(0x0f, 0x18): /* Grp16 (prefetch/nop) */
     case X86EMUL_OPC(0x0f, 0x19) ... X86EMUL_OPC(0x0f, 0x1f): /* nop */
