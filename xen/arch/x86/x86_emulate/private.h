@@ -553,6 +553,7 @@ amd_like(const struct x86_emulate_ctxt *ctxt)
 #define vcpu_has_rdrand()      (ctxt->cpuid->basic.rdrand)
 
 #define vcpu_has_mmxext()      (ctxt->cpuid->extd.mmxext || vcpu_has_sse())
+#define vcpu_has_rdtscp()      (ctxt->cpuid->extd.rdtscp)
 #define vcpu_has_3dnow_ext()   (ctxt->cpuid->extd._3dnowext)
 #define vcpu_has_3dnow()       (ctxt->cpuid->extd._3dnow)
 #define vcpu_has_lahf_lm()     (ctxt->cpuid->extd.lahf_lm)
