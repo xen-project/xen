@@ -737,7 +737,8 @@ int __init iommu_get_extra_reserved_device_memory(iommu_grdm_t *func,
         paddr_t end = pfn_to_paddr(extra_reserved_ranges[idx].start +
                                    extra_reserved_ranges[idx].nr);
 
-        if ( !reserve_e820_ram(&e820, start, end) )
+        if ( !e820_all_mapped(start, end, E820_RESERVED) &&
+             !reserve_e820_ram(&e820, start, end) )
         {
             printk(XENLOG_ERR "Failed to reserve [%"PRIx64"-%"PRIx64") for %s, "
                    "skipping IOMMU mapping for it, some functionality may be broken\n",
