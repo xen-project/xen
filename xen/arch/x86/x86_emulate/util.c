@@ -134,7 +134,7 @@ bool cf_check x86_insn_is_mem_write(const struct x86_emulate_state *s,
         switch ( ctxt->opcode )
         {
         case 0x63:                         /* ARPL */
-            return !mode_64bit();
+            return !mode_64bit() && s->modrm_mod != 3;
 
         case X86EMUL_OPC_66(0x0f38, 0xf8): /* MOVDIR64B */
         case X86EMUL_OPC_F2(0x0f38, 0xf8): /* ENQCMD */
