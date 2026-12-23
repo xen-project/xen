@@ -229,8 +229,10 @@ unsigned int __ro_after_init pfn_pdx_hole_shift = 0;
 
 bool pdx_is_region_compressible(paddr_t base, unsigned long npages)
 {
-    return !(paddr_to_pfn(base) & pfn_hole_mask) &&
-           !(pdx_region_mask(base, npages * PAGE_SIZE) & ~ma_va_bottom_mask);
+    unsigned long pfn = paddr_to_pfn(base);
+
+    return !(pfn & pfn_hole_mask) &&
+           !(pdx_region_mask(pfn, npages) & ~pfn_pdx_bottom_mask);
 }
 
 bool __init pfn_pdx_compression_setup(paddr_t base)
