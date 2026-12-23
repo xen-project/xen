@@ -587,17 +587,23 @@ static void *strip_padding(void *p)
     return p;
 }
 
-static void *add_padding(void *p, unsigned long align)
+static void *add_padding(void *p, unsigned long align, bool dry)
 {
     unsigned int pad;
 
     if ( (pad = -(long)p & (align - 1)) != 0 )
     {
         void *q = p + pad;
-        struct bhdr *b = q - BHDR_OVERHEAD;
 
         ASSERT(q > p);
-        b->size = pad | FREE_BLOCK;
+
+        if ( !dry )
+        {
+            struct bhdr *b = q - BHDR_OVERHEAD;
+
+            b->size = pad | FREE_BLOCK;
+        }
+
         p = q;
     }
 
@@ -631,7 +637,7 @@ void *_xmalloc(unsigned long size, unsigned long align)
         return xmalloc_whole_pages(size - align + MEM_ALIGN, align);
 
     /* Add alignment padding. */
-    p = add_padding(p, align);
+    p = add_padding(p, align, false);
 
     ASSERT(((unsigned long)p & (align - 1)) == 0);
     return p;
@@ -690,13 +696,23 @@ void *_xrealloc(void *ptr, unsigned long size, unsigned long align)
 
         if ( tmp_size <= curr_size )
         {
-            /* Add alignment padding. */
-            p = add_padding(p, align);
+            void *p0 = p;
 
+            /* Determine alignment padding. */
+            p = add_padding(p, align, true);
             ASSERT(!((unsigned long)p & (align - 1)));
+
+            if ( p != ptr )
+                ptr = memmove(p, ptr, min(curr_size - (ptr - p0), size));
+
+            /* Add alignment padding. */
+            p = add_padding(p0, align, false);
+            ASSERT(p == ptr);
 
             return p;
         }
+
+        curr_size -= ptr - p;
     }
 
     p = _xmalloc(size, align);
@@ -739,3 +755,83 @@ void xfree(void *p)
 
     xmem_pool_free(p, xenpool);
 }
+
+#ifdef CONFIG_SELF_TESTS
+
+#include <xen/errno.h>
+#include <xen/init.h>
+
+static int cf_check __init selftest(void)
+{
+    unsigned char *ptr = _xmalloc(1, 1), *new;
+    unsigned long align;
+
+    if ( !ptr )
+        return -ENOMEM;
+
+    BUG_ON(!IS_ALIGNED((unsigned long)ptr, MEM_ALIGN));
+    ptr[0] = 'A';
+
+    new = _xrealloc(ptr, MEM_ALIGN, MEM_ALIGN);
+    if ( !new )
+        goto out;
+    BUG_ON(!IS_ALIGNED((unsigned long)new, MEM_ALIGN));
+    BUG_ON(new[0] != 'A');
+    memset(new + 1, 'B', MEM_ALIGN - 1);
+    ptr = new;
+
+    for ( align = MEM_ALIGN << 2; align < PAGE_SIZE; align <<= 1 )
+        if ( !IS_ALIGNED((unsigned long)ptr, align) )
+            break;
+    new = _xrealloc(ptr, MEM_ALIGN, align);
+    if ( !new )
+        goto out;
+    BUG_ON(!IS_ALIGNED((unsigned long)new, align));
+    BUG_ON(new[0] != 'A');
+    BUG_ON(memchr_inv(new + 1, 'B', MEM_ALIGN - 1));
+    ptr = new;
+
+    new = _xrealloc(ptr, align >>= 1, MEM_ALIGN);
+    if ( !new )
+        goto out;
+    BUG_ON(!IS_ALIGNED((unsigned long)new, MEM_ALIGN));
+    BUG_ON(new[0] != 'A');
+    BUG_ON(memchr_inv(new + 1, 'B', MEM_ALIGN - 1));
+    memset(new + MEM_ALIGN, 'C', align - MEM_ALIGN);
+    ptr = new;
+
+    new = _xrealloc(ptr, align << 1, MEM_ALIGN << 1);
+    if ( !new )
+        goto out;
+    BUG_ON(!IS_ALIGNED((unsigned long)new, MEM_ALIGN << 1));
+    BUG_ON(new[0] != 'A');
+    BUG_ON(memchr_inv(new + 1, 'B', MEM_ALIGN - 1));
+    BUG_ON(memchr_inv(new + MEM_ALIGN, 'C', align - MEM_ALIGN));
+    ptr = new;
+
+    new = _xrealloc(ptr, align, MEM_ALIGN << 2);
+    if ( !new )
+        goto out;
+    BUG_ON(!IS_ALIGNED((unsigned long)new, MEM_ALIGN << 2));
+    BUG_ON(new[0] != 'A');
+    BUG_ON(memchr_inv(new + 1, 'B', MEM_ALIGN - 1));
+    BUG_ON(memchr_inv(new + MEM_ALIGN, 'C', align - MEM_ALIGN));
+    ptr = new;
+
+    new = _xrealloc(ptr, align, MEM_ALIGN);
+    if ( !new )
+        goto out;
+    BUG_ON(!IS_ALIGNED((unsigned long)new, MEM_ALIGN));
+    BUG_ON(new[0] != 'A');
+    BUG_ON(memchr_inv(new + 1, 'B', MEM_ALIGN - 1));
+    BUG_ON(memchr_inv(new + MEM_ALIGN, 'C', align - MEM_ALIGN));
+    ptr = new;
+
+ out:
+    xfree(ptr);
+
+    return new ? 0 : -ENOMEM;
+}
+presmp_initcall(selftest);
+
+#endif /* CONFIG_SELF_TESTS */
