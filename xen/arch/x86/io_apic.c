@@ -1414,15 +1414,16 @@ void disable_IO_APIC(void)
  */
 static int __init timer_irq_works(void)
 {
-    unsigned long t1, flags;
+    unsigned long t1;
+
+    ASSERT(!local_irq_is_enabled());
 
     t1 = ACCESS_ONCE(pit0_ticks);
 
-    local_save_flags(flags);
     local_irq_enable();
     /* Let ten ticks pass... */
     mdelay((10 * 1000) / HZ);
-    local_irq_restore(flags);
+    local_irq_disable();
 
     /*
      * Expect a few ticks at least, to be sure some possible
@@ -1806,9 +1807,9 @@ static void __init check_timer(void)
 {
     int apic1, pin1, apic2, pin2;
     int vector, ret;
-    unsigned long flags;
 
-    local_irq_save(flags);
+    ASSERT(local_irq_is_enabled());
+    local_irq_disable();
 
     /*
      * get/set the timer IRQ vector:
@@ -1849,7 +1850,7 @@ static void __init check_timer(void)
          */
         unmask_IO_APIC_irq(irq_to_desc(0));
         if (timer_irq_works()) {
-            local_irq_restore(flags);
+            local_irq_enable();
             return;
         }
 
@@ -1875,7 +1876,7 @@ static void __init check_timer(void)
                 printk(XENLOG_DEBUG
                        "IRQ test with HPET Legacy Replacement Mode worked - disabling it again\n");
                 hpet_disable_legacy_replacement_mode();
-                local_irq_restore(flags);
+                local_irq_enable();
                 return;
             }
 
@@ -1897,7 +1898,7 @@ static void __init check_timer(void)
          */
         setup_ExtINT_IRQ0_pin(apic2, pin2, vector);
         if (timer_irq_works()) {
-            local_irq_restore(flags);
+            local_irq_enable();
             printk("works.\n");
             if (pin1 != -1)
                 replace_pin_at_irq(0, apic1, pin1, apic2, pin2);
@@ -1920,7 +1921,7 @@ static void __init check_timer(void)
     enable_8259A_irq(irq_to_desc(0));
 
     if (timer_irq_works()) {
-        local_irq_restore(flags);
+        local_irq_enable();
         printk(" works.\n");
         return;
     }
@@ -1936,9 +1937,9 @@ static void __init check_timer(void)
 
     unlock_ExtINT_logic();
 
-    local_irq_restore(flags);
-
-    if (timer_irq_works()) {
+    ret = timer_irq_works();
+    local_irq_enable();
+    if (ret) {
         printk(" works.\n");
         return;
     }
