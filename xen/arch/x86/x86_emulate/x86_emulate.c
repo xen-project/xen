@@ -1440,7 +1440,9 @@ x86_emulate(
         dst.type = OP_REG;
         if ( d & ByteOp )
         {
-            dst.reg = _decode_gpr(&_regs, modrm_reg, !rex_prefix && !vex.opcx);
+            dst.reg = _decode_gpr(&_regs, modrm_reg,
+                                  (!rex_prefix && !vex.opcx &&
+                                   !(ctxt->opcode & X86EMUL_OPC_PFX_MASK)));
             dst.val = *(uint8_t *)dst.reg;
             dst.bytes = 1;
         }
@@ -6865,7 +6867,8 @@ x86_emulate(
     case X86EMUL_OPC_F2(0x0f38, 0xf1): /* crc32 r/m{16,32,64}, r{32,64} */
         host_and_vcpu_must_have(sse4_2);
         dst.bytes = rex_prefix & REX_W ? 8 : 4;
-        switch ( op_bytes )
+        dst.val = *dst.reg;
+        switch ( src.bytes )
         {
         case 1:
             asm ( "crc32b %1,%k0" : "+r" (dst.val)

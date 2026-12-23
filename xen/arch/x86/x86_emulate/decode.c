@@ -932,14 +932,12 @@ decode_0f38(struct x86_emulate_state *s,
         break;
 
     case 0xf0: /* movbe / crc32 */
-        s->desc |= s->vex.pfx == vex_f2 ? ByteOp : Mov;
-        if ( s->vex.pfx >= vex_f3 )
-            ctxt->opcode |= MASK_INSR(s->vex.pfx, X86EMUL_OPC_PFX_MASK);
-        break;
-
+        if ( s->vex.pfx == vex_f2 )
+            s->desc = ByteOp;
+        fallthrough;
     case 0xf1: /* movbe / crc32 */
         if ( s->vex.pfx == vex_f2 )
-            s->desc = DstReg | SrcMem;
+            s->desc = (s->desc & ByteOp) | DstReg | SrcMem;
         if ( s->vex.pfx >= vex_f3 )
             ctxt->opcode |= MASK_INSR(s->vex.pfx, X86EMUL_OPC_PFX_MASK);
         break;
