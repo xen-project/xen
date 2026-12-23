@@ -487,6 +487,7 @@ static void __init reserve_dmi_region(void)
         if ( !what )
             break;
         if ( ((base + len) > base) &&
+             !e820_all_mapped(base, base + len, E820_RESERVED) &&
              reserve_e820_ram(&e820, base, base + len) )
             printk("WARNING: %s table located in E820 RAM %"PRIpaddr"-%"PRIpaddr". Fixed.\n",
                    what, base, base + len);
