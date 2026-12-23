@@ -86,6 +86,7 @@ bool emul_test_init(void)
     cpu_policy.feat.adx = true;
     cpu_policy.feat.rdpid = true;
     cpu_policy.feat.wrmsrns = true;
+    cpu_policy.extd.rdtscp = true;
     cpu_policy.extd.clzero = true;
 
     if ( cpu_has_xsave )
