@@ -774,7 +774,7 @@ decode_twobyte(struct x86_emulate_state *s,
             break;
         }
         /* fall through */
-    case 0x10 ... 0x18:
+    case 0x10 ... 0x17:
     case 0x28 ... 0x2f:
     case 0x50 ... 0x6d:
     case 0x6f ... 0x77:
