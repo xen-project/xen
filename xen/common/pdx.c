@@ -231,8 +231,9 @@ bool pdx_is_region_compressible(paddr_t base, unsigned long npages)
 {
     unsigned long pfn = paddr_to_pfn(base);
 
+    /* Handle an empty region as the page at its base. */
     return !(pfn & pfn_hole_mask) &&
-           !(pdx_region_mask(pfn, npages) & ~pfn_pdx_bottom_mask);
+           !(pdx_region_mask(pfn, npages ?: 1) & ~pfn_pdx_bottom_mask);
 }
 
 bool __init pfn_pdx_compression_setup(paddr_t base)
@@ -324,9 +325,11 @@ bool pdx_is_region_compressible(paddr_t base, unsigned long npages)
 {
     unsigned long pfn = PFN_DOWN(base);
     unsigned long pfn_base = pfn_bases[PFN_TBL_IDX(pfn)];
+    /* Handle an empty region as the page at its base. */
+    unsigned long last = pfn + (npages ?: 1) - 1;
 
     return pfn >= pfn_base &&
-           pfn + npages <= pfn_base + pdx_region_size;
+           last < pfn_base + pdx_region_size;
 }
 
 static int __init cf_check cmp_node(const void *a, const void *b)
