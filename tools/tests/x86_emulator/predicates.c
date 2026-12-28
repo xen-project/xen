@@ -230,7 +230,7 @@ static const struct {
     { { 0xcc }, { 1, 1 }, F, N }, /* int3 */
     { { 0xcd }, { 2, 2 }, F, N }, /* int */
     { { 0xce }, { 1, 0 }, F, N }, /* into */
-    { { 0xcf }, { 1, 1 }, F, N }, /* iret */
+    { { 0xcf }, { 1, 1 }, F, R }, /* iret */
     { { 0xd0, 0x00 }, { 2, 2 }, T, W }, /* rol */
     { { 0xd0, 0x08 }, { 2, 2 }, T, W }, /* ror */
     { { 0xd0, 0x10 }, { 2, 2 }, T, W }, /* rcl */

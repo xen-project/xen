@@ -79,6 +79,7 @@ bool cf_check x86_insn_is_mem_access(const struct x86_emulate_state *s,
     case 0xc2 ... 0xc3:                  /* RET (near) */
     case 0xc8 ... 0xc9:                  /* ENTER / LEAVE */
     case 0xca ... 0xcb:                  /* RET (far) */
+    case 0xcf:                           /* IRET */
     case 0xd7:                           /* XLAT */
     case 0xe8:                           /* CALL (near, direct) */
     case X86EMUL_OPC(0x0f, 0xa0):        /* PUSH %fs */
