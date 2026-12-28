@@ -41,9 +41,9 @@
         ((unsigned long)(ptr) & alignment_mask) * BITS_PER_BYTE; \
     unsigned long mask = \
         GENMASK(((sizeof(*(ptr))) * BITS_PER_BYTE) - 1, 0) << new_val_bit; \
-    unsigned int new_ = (new) << new_val_bit; \
-    unsigned int old; \
-    unsigned int scratch; \
+    unsigned long new_ = ((new) << new_val_bit) & mask; \
+    unsigned long old; \
+    unsigned long scratch; \
     \
     aligned_ptr = (uint32_t *)((unsigned long)(ptr) & ~alignment_mask); \
     \
@@ -145,10 +145,10 @@ static always_inline unsigned long __xchg(volatile void *ptr,
         ((unsigned long)(ptr) & alignment_mask) * BITS_PER_BYTE; \
     unsigned long mask = \
         GENMASK(((sizeof(*(ptr))) * BITS_PER_BYTE) - 1, 0) << new_val_bit; \
-    unsigned int old_ = (old) << new_val_bit; \
-    unsigned int new_ = (new) << new_val_bit; \
-    unsigned int old_val; \
-    unsigned int scratch; \
+    unsigned long old_ = ((old) << new_val_bit) & mask; \
+    unsigned long new_ = ((new) << new_val_bit) & mask; \
+    unsigned long old_val; \
+    unsigned long scratch; \
     \
     aligned_ptr = (uint32_t *)((unsigned long)ptr & ~alignment_mask); \
     \
