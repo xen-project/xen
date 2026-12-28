@@ -351,7 +351,6 @@ int x86emul_get_fpu(
     uint64_t xcr0;
     int rc;
 
-    fail_if(!ops->get_fpu);
     ASSERT(type != X86EMUL_FPU_none);
 
     if ( type < X86EMUL_FPU_ymm || !ops->read_xcr ||
@@ -382,13 +381,12 @@ int x86emul_get_fpu(
         break;
     }
 
+    fail_if(!ops->get_fpu || !ops->put_fpu);
     rc = (ops->get_fpu)(type, ctxt);
 
     if ( rc == X86EMUL_OKAY )
     {
         unsigned long cr0;
-
-        fail_if(type == X86EMUL_FPU_fpu && !ops->put_fpu);
 
         fail_if(!ops->read_cr);
         if ( type >= X86EMUL_FPU_xmm )
@@ -493,7 +491,7 @@ static void put_fpu(
         }
         ops->put_fpu(ctxt, X86EMUL_FPU_none, &aux);
     }
-    else if ( type != X86EMUL_FPU_none && ops->put_fpu )
+    else if ( type != X86EMUL_FPU_none )
         ops->put_fpu(ctxt, X86EMUL_FPU_none, NULL);
 }
 
@@ -1389,10 +1387,11 @@ x86_emulate(
 #ifndef X86EMUL_NO_SIMD
     /* With a memory operand, fetch the mask register in use (if any). */
     if ( ea.type == OP_MEM && evex.opmsk &&
-         x86emul_get_fpu(fpu_type = X86EMUL_FPU_opmask,
-                         ctxt, ops) == X86EMUL_OKAY )
+         x86emul_get_fpu(X86EMUL_FPU_opmask, ctxt, ops) == X86EMUL_OKAY )
     {
         uint8_t *stb = get_stub(stub);
+
+        fpu_type = X86EMUL_FPU_opmask;
 
         /* KMOV{W,Q} %k<n>, (%rax) */
         stb[0] = 0xc4;
@@ -1408,16 +1407,15 @@ x86_emulate(
         insn_bytes = 0;
         put_stub(stub);
 
+        put_fpu(X86EMUL_FPU_opmask, false, state, ctxt, ops);
+        fpu_type = X86EMUL_FPU_none;
+
         fault_suppression = true;
     }
 
-    if ( fpu_type == X86EMUL_FPU_opmask )
-    {
+    if ( ea.type == OP_MEM && evex.opmsk )
         /* Squash (side) effects of the x86emul_get_fpu() above. */
         x86_emul_reset_event(ctxt);
-        put_fpu(X86EMUL_FPU_opmask, false, state, ctxt, ops);
-        fpu_type = X86EMUL_FPU_none;
-    }
 #endif /* !X86EMUL_NO_SIMD */
 
     /* Decode (but don't fetch) the destination operand: register or memory. */

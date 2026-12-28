@@ -754,8 +754,9 @@ int x86emul_get_fpu(enum x86_emulate_fpu_type type,
 
 #define get_fpu(type)                                           \
 do {                                                            \
-    rc = x86emul_get_fpu(fpu_type = (type), ctxt, ops);         \
+    rc = x86emul_get_fpu(type, ctxt, ops);                      \
     if ( rc ) goto done;                                        \
+    fpu_type = (type);                                          \
 } while (0)
 
 int x86emul_decode(struct x86_emulate_state *s,
