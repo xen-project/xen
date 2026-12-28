@@ -16,6 +16,7 @@
 #include <asm/cpufeature.h>
 #include <asm/intc.h>
 #include <asm/processor.h>
+#include <asm/regs.h>
 #include <asm/riscv_encoding.h>
 #include <asm/traps.h>
 #include <asm/vsbi.h>
@@ -195,7 +196,7 @@ void do_trap(struct cpu_user_regs *cpu_regs)
 {
     register_t pc = cpu_regs->sepc;
     unsigned long cause = csr_read(CSR_SCAUSE);
-    bool from_guest = cpu_regs->hstatus & HSTATUS_SPV;
+    bool from_guest = guest_mode(cpu_regs);
 
     /*
      * A synchronous trap taken in Xen context may come from a probing access
