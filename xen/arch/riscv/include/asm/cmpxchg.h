@@ -116,7 +116,7 @@ static always_inline unsigned long __xchg(volatile void *ptr,
         "   bnez %[rc], 0b\n" \
         "1:\n" \
         : [ret] "=&r" (ret), [rc] "=&r" (rc), [ptr_] "+A" (*ptr) \
-        : [old_] "rJ" (old), [new_] "rJ" (new), [mask] "r" (mask)  \
+        : [old_] "rJ" ((old) & mask), [new_] "rJ" (new), [mask] "r" (mask) \
         : "memory" ); \
     ret; \
  })
