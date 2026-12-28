@@ -436,6 +436,13 @@ int pt_irq_create_bind(
         {
             unsigned int link;
 
+            if ( pt_irq_bind->u.pci.device > 31 ||
+                 pt_irq_bind->u.pci.intx > 3 )
+            {
+                write_unlock(&d->event_lock);
+                return -EINVAL;
+            }
+
             digl = xmalloc(struct dev_intx_gsi_link);
             girq = xmalloc(struct hvm_girq_dpci_mapping);
 
