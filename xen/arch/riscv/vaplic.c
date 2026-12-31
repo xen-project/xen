@@ -29,20 +29,16 @@ unsigned int __ro_after_init guest_aplic_num_sources;
 
 static int __init cf_check vaplic_make_domu_dt_node(struct kernel_info *kinfo)
 {
-    struct domain *d = kinfo->bd.d;
     int res;
     void *fdt = kinfo->fdt;
     unsigned int msi_parent_phandle;
     char vaplic_name[32];
-    unsigned int aplic_size = APLIC_SIZE(d->max_vcpus);
     const __be32 reg[] = {
         cpu_to_be32(GUEST_APLIC_S_BASE >> 32),
         cpu_to_be32(GUEST_APLIC_S_BASE),
         cpu_to_be32(0),
-        cpu_to_be32(aplic_size),
+        cpu_to_be32(APLIC_SIZE(0)),
     };
-
-    BUILD_BUG_ON(APLIC_SIZE(MAX_VIRT_CPUS) > UINT_MAX);
 
     res = snprintf(vaplic_name, ARRAY_SIZE(vaplic_name), "/soc/aplic@%lx",
                    GUEST_APLIC_S_BASE);
