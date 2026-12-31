@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* SPDX-License-Identifier: MIT */
 /*
  * Guest OS interface to RISC-V Xen.
  * Initially based on the ARM implementation.
